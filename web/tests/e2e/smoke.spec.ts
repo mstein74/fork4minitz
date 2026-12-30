@@ -1,16 +1,81 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
-test('Startseite zeigt verbundene Datenbank ohne CSP-Fehler', async ({ page }) => {
-  const errors: string[] = []
-  page.on('console', message => message.type() === 'error' && errors.push(message.text()))
+const password = process.env.E2E_PASSWORD ?? ''
 
+async function login(page: Page) {
+  await page.goto('/login')
+  await page.getByLabel('E-Mail-Adresse').fill('e2e@example.test')
+  await page.getByLabel('Passwort').fill(password)
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page.getByRole('heading', { name: 'Sitzungsserien' })).toBeVisible()
+}
+
+test('ohne Anmeldung gibt es keine Daten', async ({ page, request }) => {
+  expect((await request.get('/api/series')).status()).toBe(401)
+  expect((await request.get('/api/tasks')).status()).toBe(401)
   await page.goto('/')
-  await expect(page.getByRole('status')).toContainText('verbunden')
-  expect(errors).toEqual([])
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('Registrierung ist gesperrt', async ({ request, baseURL }) => {
+  const response = await request.post('/api/auth/sign-up/email', {
+    headers: { origin: baseURL! },
+    data: { email: 'fremd@example.test', password: 'ein-langes-passwort', name: 'Fremd' },
+  })
+  expect(response.ok()).toBe(false)
 })
 
 test('Sicherheitsheader sind gesetzt', async ({ request }) => {
-  const headers = (await request.get('/')).headers()
+  const headers = (await request.get('/login')).headers()
   expect(headers['content-security-policy']).toContain('script-src')
   expect(headers['x-content-type-options']).toBe('nosniff')
+})
+
+test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', message => message.type() === 'error' && errors.push(message.text()))
+  page.on('dialog', dialog => dialog.accept())
+  const series = `Testserie ${Date.now()}`
+  await login(page)
+
+  await page.getByLabel('Projekt').fill('E2E')
+  await page.getByLabel('Name der Serie').fill(series)
+  await page.getByRole('button', { name: 'Serie anlegen' }).click()
+  await page.getByLabel('Datum der Sitzung').fill('2027-01-12')
+  await page.getByRole('button', { name: 'Protokoll anlegen' }).click()
+
+  await page.getByLabel('Neues Thema').fill('Thema <eins>')
+  await page.getByRole('button', { name: '+ Thema hinzufügen' }).click()
+  await page.getByRole('button', { name: '+ Information' }).click()
+  await page.getByLabel('Neue Information').fill('Nur heute wichtig')
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
+  await page.getByRole('button', { name: '+ Aufgabe' }).click()
+  await page.getByLabel('Neue Aufgabe').fill(`Aufgabe für ${series}`)
+  await page.getByLabel('Zuständig').selectOption({ label: 'E2E Test' })
+  await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
+  await expect(page.getByText('Nur heute wichtig')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Protokoll abschließen' }).click()
+  await expect(page.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Aufgabe' })).toHaveCount(0)
+  // Änderungen an abgeschlossenen Protokollen lehnt auch der Server ab
+  const id = page.url().split('/').pop()!
+  const token = await page.locator('meta[name="csrf-token"]').getAttribute('content')
+  const status = await page.evaluate(async ([minute, csrf]) => (await fetch(`/api/minutes/${minute}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'csrf-token': csrf! }, body: JSON.stringify({ type: 'addTopic', title: 'zu spät' }),
+  })).status, [id, token])
+  expect(status).toBe(409)
+  errors.length = 0
+
+  await page.getByRole('link', { name: series }).click()
+  await page.getByLabel('Datum der Sitzung').fill('2027-01-19')
+  await page.getByRole('button', { name: 'Protokoll anlegen' }).click()
+  await expect(page.getByRole('heading', { name: 'Protokoll vom 19. Januar 2027' })).toBeVisible()
+  await expect(page.getByText(`Aufgabe für ${series}`).first()).toBeVisible()
+  await expect(page.getByText('Nur heute wichtig')).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Start' }).click()
+  await page.getByRole('checkbox', { name: new RegExp(`Aufgabe für ${series}`) }).click()
+  await expect(page.getByRole('checkbox', { name: new RegExp(`Aufgabe für ${series}`) })).toHaveCount(0)
+  expect(errors).toEqual([])
 })

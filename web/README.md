@@ -9,6 +9,8 @@ Der alte Meteor-Code im Wurzelverzeichnis bleibt als Referenz unverändert.
 cd web
 cp .env.example .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
+sed -i "s/^BETTER_AUTH_SECRET=.*/BETTER_AUTH_SECRET=$(openssl rand -hex 32)/" .env
+sed -i "s/^E2E_PASSWORD=.*/E2E_PASSWORD=$(openssl rand -hex 16)/" .env
 docker compose up -d --build
 ```
 
@@ -31,6 +33,16 @@ Hinter einem Proxy mit eigener Zertifizierungsstelle schlägt `npm ci` sonst feh
 ```bash
 docker build --secret id=ca,src=/pfad/zur/ca.crt -t protokolle-web:dev .
 ```
+
+## Konten anlegen
+
+Eine Registrierung gibt es nicht. Konten legt man so an; das Passwort wird einmal angezeigt und lässt sich in der App ändern:
+
+```bash
+docker compose run --rm migrate user.mjs vorname.name@example.org "Vorname Name"
+```
+
+Derselbe Befehl setzt für ein vorhandenes Konto ein neues Passwort.
 
 ## Tests (nur Docker nötig)
 

@@ -1,3 +1,28 @@
+<script setup lang="ts">
+const { public: { appName } } = useRuntimeConfig()
+const { data: branding } = await useFetch('/api/branding')
+const me = useState<{ name: string } | null>('me')
+const { $csrfFetch } = useNuxtApp()
+useHead({ title: appName })
+
+async function logout() {
+  await $csrfFetch('/api/auth/sign-out', { method: 'POST', body: {} })
+  // vollständig neu laden, damit keine Daten im Browser zurückbleiben
+  location.assign('/login')
+}
+</script>
+
 <template>
+  <header class="brand">
+    <img v-if="branding?.hasLogo" :src="'/theme/logo'" alt="Logo" class="logo">
+    <span class="title">{{ appName }}</span>
+    <span v-if="me" class="user">
+      <NuxtLink to="/konto">{{ me.name }}</NuxtLink>
+      <button type="button" class="link" @click="logout">Abmelden</button>
+    </span>
+  </header>
+  <nav class="bar" aria-label="Hauptmenü">
+    <NuxtLink v-if="me" to="/">Start</NuxtLink>
+  </nav>
   <NuxtPage />
 </template>
