@@ -157,7 +157,7 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
   const token = await a.locator('meta[name="csrf-token"]').getAttribute('content')
   const added = await a.evaluate(async ([id, csrf]) => (await fetch(`/api/series/${id}/members`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'csrf-token': csrf! },
-    body: JSON.stringify({ email: 'e2e-zwei@example.test', role: 'moderator' }),
+    body: JSON.stringify({ email: 'e2e-zwei@example.test', role: 'invited' }),
   })).status, [seriesId, token])
   expect(added).toBe(200)
   await a.getByRole('checkbox', { name: 'E2E Zwei' }).click()
@@ -169,6 +169,19 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
   await b.goto(a.url())
   await expect(a.getByText('Auch hier:')).toContainText('E2E Zwei')
   await expect(b.getByText('Auch hier:')).toContainText('E2E Test')
+
+  // Eingeladene lesen nur; mit der Rolle Moderation darf ohne Neuladen bearbeitet werden
+  await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toHaveCount(0)
+  await a.getByRole('combobox', { name: 'Rolle: E2E Zwei' }).selectOption('moderator')
+  await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toBeVisible()
+  // die einzige Moderation kann sich nicht selbst herabstufen
+  await a.getByRole('combobox', { name: 'Rolle: E2E Zwei' }).selectOption('invited')
+  await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toHaveCount(0)
+  await a.getByRole('combobox', { name: 'Rolle: E2E Test' }).selectOption('invited')
+  await expect(a.getByRole('alert')).toContainText('Moderation')
+  await expect(a.getByRole('combobox', { name: 'Rolle: E2E Test' })).toHaveValue('moderator')
+  await a.getByRole('combobox', { name: 'Rolle: E2E Zwei' }).selectOption('moderator')
+  await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toBeVisible()
 
   // Neues erscheint ohne Neuladen beim anderen
   await a.getByLabel('Neues Thema').fill('Live')

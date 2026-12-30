@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Action } from '~~/server/services/actions'
+import type { Role } from '#shared/minutes'
 import type { SaveResult } from '~/composables/useEditor'
 
 const route = useRoute()
@@ -61,6 +62,19 @@ async function saveHead() {
   const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base }))
   if (result === 'ok') head.open()
 }
+
+// Die Rolle gilt für die ganze Serie, nicht nur für dieses Protokoll
+async function setRole(userId: string, role: Role) {
+  message.value = ''
+  try {
+    await $csrfFetch(`/api/series/${seriesId}/members`, { method: 'POST', body: { userId, role } })
+  }
+  catch (e) {
+    message.value = (e as { statusMessage?: string }).statusMessage ?? 'Speichern hat nicht geklappt.'
+  }
+  await reload()
+}
+const roleOf = (userId: string) => data.value!.members.find(m => m.id === userId)?.role
 
 async function saveGuests() {
   const result = await guests.save((changes, base) => run({ type: 'setHead', ...changes, base }))
@@ -157,7 +171,7 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
       <aside>
         <div class="card">
           <h2>Teilnehmende</h2>
-          <p v-if="editable" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
+          <p v-if="editable" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. Die Rolle gilt für die ganze Serie; bearbeiten darf nur die Moderation. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
           <div v-for="p in data.view.participants" :key="p.id" class="participant">
             <label class="check">
               <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })">
@@ -166,6 +180,7 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
             <button v-if="editable" type="button" class="link noprint" :aria-label="`Protokollführung: ${p.name}`" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })">
               {{ p.keeper ? 'Führung abgeben' : 'führt Protokoll' }}
             </button>
+            <RoleSelect v-if="editable && roleOf(p.id)" :name="p.name" :role="roleOf(p.id)!" @change="role => setRole(p.id, role)" />
           </div>
           <form v-if="editable" class="stack guests" @submit.prevent="saveGuests">
             <label>Gäste (ein Name je Zeile) <textarea v-model="guests.draft.value.guests" rows="2" maxlength="2000" /></label>

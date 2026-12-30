@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   if (role === 'informed' && !minute.finalizedAt) throw notFound()
 
   const [series] = await db.select().from(meetingSeries).where(eq(meetingSeries.id, minute.seriesId))
-  const members = await db.select({ id: users.id, name: users.name }).from(seriesMembers)
+  const members = await db.select({ id: users.id, name: users.name, role: seriesMembers.role }).from(seriesMembers)
     .innerJoin(users, eq(users.id, seriesMembers.userId))
     .where(eq(seriesMembers.seriesId, minute.seriesId)).orderBy(asc(users.name))
   const dates = await db.select({ id: minutes.id, date: minutes.date, finalizedAt: minutes.finalizedAt }).from(minutes)

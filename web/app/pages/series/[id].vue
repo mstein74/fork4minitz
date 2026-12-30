@@ -50,7 +50,10 @@ async function member(body: object) {
     <aside class="card">
       <h2>Mitglieder</h2>
       <p v-for="p in series.members" :key="p.id" class="row">
-        <span>{{ p.name }}<br><span class="muted">{{ roles[p.role] }}</span></span>
+        <span>{{ p.name }}<br>
+          <RoleSelect v-if="moderator" :name="p.name" :role="p.role" @change="value => member({ userId: p.id, role: value })" />
+          <span v-else class="muted">{{ roles[p.role] }}</span>
+        </span>
         <button v-if="moderator" type="button" class="link" :aria-label="`${p.name} entfernen`" @click="member({ userId: p.id, role: null })">Entfernen</button>
       </p>
       <form v-if="moderator" class="stack" @submit.prevent="member({ email, role })">

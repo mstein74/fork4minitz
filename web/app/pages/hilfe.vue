@@ -50,7 +50,7 @@
         <tr><td>Informiert</td><td>nur abgeschlossene Protokolle lesen</td></tr>
       </tbody>
     </table>
-    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto.</p>
+    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto. Die Rolle kann die Moderation jederzeit ändern, auf der Seite der Serie oder im Entwurf unter „Teilnehmende“. Sie gilt für die ganze Serie. Die Protokollführung allein gibt noch kein Recht zum Bearbeiten.</p>
     <p>Unter „Teilnehmende“ stehen im Entwurf alle Mitglieder außer „Informiert“, auch nachträglich hinzugefügte. Abgeschlossene Protokolle bleiben unverändert.</p>
     <p>Personen ohne Konto trägst du unter „Gäste“ ein, einen Namen je Zeile. Gäste gelten nur für dieses Protokoll und bekommen keine Aufgaben zugewiesen.</p>
 
