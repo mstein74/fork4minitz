@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const { public: { appName } } = useRuntimeConfig()
+const { public: { appName, browserTitle } } = useRuntimeConfig()
 const { data: branding } = await useFetch('/api/branding')
 const me = useState<{ name: string, admin?: boolean } | null>('me')
 const { $csrfFetch } = useNuxtApp()
-useHead({ title: appName })
+useHead({ title: browserTitle || appName })
 
 async function logout() {
   await $csrfFetch('/api/auth/sign-out', { method: 'POST', body: {} })

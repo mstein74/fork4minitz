@@ -55,7 +55,7 @@ docker compose run --rm e2e
 
 - Schema in `server/db/schema.ts` ändern, dann `npm run db:generate` (Node 26) und die SQL-Datei in `drizzle/` prüfen.
 - Migrationen spielt der Dienst `migrate` vor dem Start der App ein.
-- Corporate Design: einen eigenen Ordner mit `theme.css` und `logo.svg` (oder `logo.png`) anlegen und in `.env` als `THEME_DIR` setzen. Eigene Logos und Wappen gehören nicht in dieses Repository. Name über `APP_NAME`.
+- Corporate Design: siehe unten.
 
 ## Lizenz
 
@@ -68,3 +68,23 @@ Serientypen (erlaubte Laufwerke und Dateitypen) pflegt ein Konto mit Administrat
 ```bash
 docker compose run --rm migrate user.mjs <E-Mail> --admin
 ```
+
+## Design anpassen
+
+| Was | Wo | Wirksam nach |
+|---|---|---|
+| Überschrift in der Kopfzeile | `APP_NAME` in `.env` | `docker compose up -d` |
+| Titel im Browserfenster | `BROWSER_TITLE` in `.env` (leer: wie `APP_NAME`) | `docker compose up -d` |
+| Farben, Schrift | `theme.css` im Theme-Ordner | Seite neu laden |
+| Logo | `logo.svg` oder `logo.png` im Theme-Ordner | Seite neu laden |
+| Favicon | `favicon.svg`, `.png` oder `.ico` im Theme-Ordner (sonst Standard) | Seite neu laden, ggf. mit Strg+F5 |
+
+Den Theme-Ordner außerhalb des Repositorys anlegen und in `.env` setzen, z. B. `THEME_DIR=/home/<benutzer>/protokolle-theme`. Eigene Logos und Wappen gehören nicht ins Repository.
+
+```bash
+mkdir -p ~/protokolle-theme && cp theme/theme.css ~/protokolle-theme/
+echo "THEME_DIR=$HOME/protokolle-theme" >> .env
+docker compose up -d
+```
+
+In `theme.css` die Kommentarzeichen `/*` und `*/` um den `:root`-Block entfernen, dann gelten die Werte.

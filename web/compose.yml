@@ -46,6 +46,7 @@ services:
     environment:
       <<: *pg-env
       NUXT_PUBLIC_APP_NAME: ${APP_NAME:-Protokolle}
+      NUXT_PUBLIC_BROWSER_TITLE: ${BROWSER_TITLE:-}
       THEME_DIR: /theme
     volumes:
       - ${THEME_DIR:-./theme}:/theme:ro

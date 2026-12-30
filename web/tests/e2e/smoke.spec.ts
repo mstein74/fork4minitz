@@ -20,6 +20,14 @@ test('ohne Anmeldung gibt es keine Daten', async ({ page, request }) => {
   await expect(page).toHaveURL(/\/login$/)
 })
 
+test('Titel und Favicon sind vorhanden', async ({ page, request }) => {
+  await page.goto('/login')
+  await expect(page).toHaveTitle('Protokolle')
+  const icon = await request.get('/theme/favicon')
+  expect(icon.status()).toBe(200)
+  expect(icon.headers()['content-type']).toBe('image/svg+xml')
+})
+
 test('Registrierung ist gesperrt', async ({ request, baseURL }) => {
   const response = await request.post('/api/auth/sign-up/email', {
     headers: { origin: baseURL! },

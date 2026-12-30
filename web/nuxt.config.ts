@@ -7,11 +7,12 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'de' },
       // Corporate Design: wird zur Laufzeit ausgeliefert, siehe server/routes/theme.css.get.ts
-      link: [{ rel: 'stylesheet', href: '/theme.css' }],
+      link: [{ rel: 'stylesheet', href: '/theme.css' }, { rel: 'icon', href: '/theme/favicon' }],
     },
   },
   runtimeConfig: {
-    public: { appName: 'Protokolle' }, // NUXT_PUBLIC_APP_NAME
+    // NUXT_PUBLIC_APP_NAME, NUXT_PUBLIC_BROWSER_TITLE (leer: wie appName)
+    public: { appName: 'Protokolle', browserTitle: '' },
   },
   security: {
     csrf: true,
