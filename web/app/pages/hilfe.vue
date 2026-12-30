@@ -4,7 +4,7 @@ const legend: [IconName, string][] = [
   ['plus', 'Thema oder Serie anlegen'], ['note', 'Erläuterung hinzufügen'], ['link', 'Dokument verlinken'], ['tag', 'Tag hinzufügen'],
   ['pencil', 'Bearbeiten'], ['check', 'Speichern'], ['close', 'Abbrechen oder schließen'], ['trash', 'Löschen'],
   ['arrowUp', 'Nach oben'], ['arrowDown', 'Nach unten'], ['clipboard', 'Pfad kopieren'],
-  ['personCheck', 'Protokollführung vergeben'], ['personDash', 'Protokollführung abgeben'],
+  ['chevronsRight', 'Seitenleiste ausblenden'], ['chevronsLeft', 'Seitenleiste einblenden'],
   ['printer', 'Druckansicht'], ['lock', 'Protokoll abschließen'], ['unlock', 'Wieder öffnen'],
 ]
 </script>
@@ -17,7 +17,8 @@ const legend: [IconName, string][] = [
     <h2>Ablauf einer Sitzung</h2>
     <ol>
       <li>Serie öffnen, Datum wählen, „Protokoll anlegen“. Je Serie gibt es höchstens einen Entwurf.</li>
-      <li>Teilnehmende abhaken und die Protokollführung festlegen.</li>
+      <li>Sitzungsform, Raum, Videokonferenzlink sowie Whiteboards und Tools eintragen und speichern. Ein neues Protokoll übernimmt diese Angaben aus dem letzten.</li>
+      <li>„Teilnehmende“ aufklappen, Anwesende abhaken und die Protokollführung ankreuzen.</li>
       <li>Themen, Informationen und Aufgaben erfassen.</li>
       <li>„Protokoll abschließen“. Danach ist es nicht mehr änderbar.</li>
     </ol>

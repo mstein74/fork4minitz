@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Action } from '~~/server/services/actions'
+import { isWebUrl, meetingForms, toolLinks } from '#shared/links'
 import type { Role } from '#shared/minutes'
 import type { NumberedTopic } from '~/components/TopicCard.vue'
 import type { SaveResult } from '~/composables/useEditor'
@@ -30,12 +31,22 @@ const { others, connected } = useLive(`/api/minutes/${route.params.id}/events`, 
 
 const head = useEditor(`head-${route.params.id}`, () => ({
   note: data.value!.view.note, startTime: data.value!.view.startTime, endTime: data.value!.view.endTime,
+  meetingForm: data.value!.view.meetingForm ?? '', room: data.value!.view.room ?? '',
+  videoUrl: data.value!.view.videoUrl ?? '', tools: data.value!.view.tools ?? '',
 }))
 head.open()
 const guests = useEditor(`guests-${route.params.id}`, () => ({ guests: data.value!.view.guests ?? '' }))
 guests.open()
 
-const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende' }
+const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende', meetingForm: 'Sitzungsform', room: 'Raum', videoUrl: 'Videokonferenzlink', tools: 'Whiteboards und Tools' }
+
+const meeting = computed(() => {
+  const { meetingForm, room, videoUrl, tools } = data.value!.view
+  return {
+    form: meetingForms[meetingForm as keyof typeof meetingForms], room,
+    video: videoUrl && isWebUrl(videoUrl) ? videoUrl : '', tools: toolLinks(tools ?? '') ?? [],
+  }
+})
 
 const editable = computed(() => Boolean(data.value?.canEdit && !data.value.finalized))
 const moderating = computed(() => editable.value && Boolean(data.value?.canModerate))
@@ -61,7 +72,7 @@ async function run(action: Action): Promise<SaveResult> {
 provideRun(run)
 
 async function saveHead() {
-  const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base }))
+  const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base } as Action))
   if (result === 'ok') head.open()
 }
 
@@ -78,6 +89,29 @@ async function setRole(userId: string, role: Role) {
 }
 const roleOf = (userId: string) => data.value!.members.find(m => m.id === userId)?.role
 
+const roleNames = { moderator: 'Moderation', invited: 'Eingeladen', informed: 'Informiert' }
+const peopleSummary = computed(() => {
+  const list = data.value!.view.participants
+  const keepers = list.filter(p => p.keeper).map(p => p.name).join(', ')
+  const guestCount = (data.value!.view.guests ?? '').split('\n').filter(g => g.trim()).length
+  return [`${list.filter(p => p.present).length} von ${list.length} anwesend`, `Protokollführung: ${keepers || 'offen'}`, guestCount && `Gäste: ${guestCount}`]
+    .filter(Boolean).join(' · ')
+})
+
+// Zugeklappte Inhalte fehlen sonst im Ausdruck
+const people = ref<HTMLDetailsElement>()
+let wasOpen = false
+const openForPrint = () => { wasOpen = people.value!.open; people.value!.open = true }
+const restoreAfterPrint = () => { people.value!.open = wasOpen }
+onMounted(() => {
+  addEventListener('beforeprint', openForPrint)
+  addEventListener('afterprint', restoreAfterPrint)
+})
+onBeforeUnmount(() => {
+  removeEventListener('beforeprint', openForPrint)
+  removeEventListener('afterprint', restoreAfterPrint)
+})
+
 async function saveGuests() {
   const result = await guests.save((changes, base) => run({ type: 'setHead', ...changes, base }))
   if (result === 'ok') guests.open()
@@ -93,6 +127,9 @@ function confirmRun(question: string, action: Action) {
 }
 
 const printPage = () => window.print()
+
+// Cookie statt localStorage: so steht die Ansicht schon beim ersten Rendern fest
+const sidebar = useCookie<'on' | 'off'>('sidebar', { default: () => 'on', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 
 provide('linkRules', computed(() => data.value?.linkRules ?? null))
 
@@ -148,16 +185,54 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         <span class="muted"> {{ timeRange(data.view.startTime, data.view.endTime) }}</span>
       </div>
       <span class="actions noprint">
+        <IconButton
+          v-if="data.others.length" class="boxed" :icon="sidebar === 'on' ? 'chevronsRight' : 'chevronsLeft'"
+          :label="sidebar === 'on' ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden'" @click="sidebar = sidebar === 'on' ? 'off' : 'on'"
+        />
         <IconButton icon="printer" label="Druckansicht" class="boxed" @click="printPage" />
         <IconButton icon="lock" label="Protokoll abschließen" v-if="moderating" class="primary boxed" @click="confirmRun('Protokoll abschließen?', { type: 'finalize' })" />
         <IconButton icon="trash" label="Entwurf löschen" v-if="moderating" class="boxed" @click="confirmRun('Entwurf mit allen neuen Einträgen löschen?', { type: 'delete' })" />
         <IconButton icon="unlock" label="Wieder öffnen" v-if="data.canReopen" class="boxed" @click="run({ type: 'reopen' })" />
       </span>
     </div>
+    <p v-if="meeting.form || meeting.room || meeting.video || meeting.tools.length" class="meeting">
+      <strong v-if="meeting.form">{{ meeting.form }}</strong>
+      <span v-if="meeting.room">Raum: {{ meeting.room }}</span>
+      <a v-if="meeting.video" :href="meeting.video" target="_blank" rel="noopener noreferrer">Videokonferenz beitreten</a>
+      <a v-for="(tool, i) in meeting.tools" :key="i" :href="tool.url" target="_blank" rel="noopener noreferrer">{{ tool.label }}</a>
+    </p>
     <p v-if="!connected" role="status" class="error noprint">Keine Live-Verbindung. Falls der Hinweis bleibt, bitte die Seite neu laden.</p>
     <p v-if="others.length" class="present noprint" role="status">Auch hier: <span v-for="name in others" :key="name" class="chip">{{ name }}</span></p>
     <div class="columns inner">
       <div class="main">
+        <details ref="people" class="card people">
+          <summary><h2>Teilnehmende</h2> <span class="muted">{{ peopleSummary }}</span></summary>
+          <p v-if="moderating" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. Die Rolle gilt für die ganze Serie; bearbeiten dürfen die Moderation und die Protokollführung des Termins. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Name</th><th scope="col">Anwesend</th><th scope="col">Protokollführung</th><th v-if="!data.finalized" scope="col" class="noprint">Rolle</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in data.view.participants" :key="p.id">
+                  <th scope="row">{{ p.name }}</th>
+                  <td><input type="checkbox" :aria-label="p.name" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })"></td>
+                  <td><input type="checkbox" :aria-label="`Protokollführung: ${p.name}`" :checked="p.keeper" :disabled="!moderating" @change="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })"></td>
+                  <td v-if="!data.finalized" class="noprint">
+                    <RoleSelect v-if="moderating && roleOf(p.id)" :name="p.name" :role="roleOf(p.id)!" @change="role => setRole(p.id, role)" />
+                    <span v-else-if="roleOf(p.id)">{{ roleNames[roleOf(p.id)!] }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <form v-if="editable" class="stack guests" @submit.prevent="saveGuests">
+            <label>Gäste (ein Name je Zeile) <textarea v-model="guests.draft.value.guests" rows="2" maxlength="2000" /></label>
+            <p v-if="guests.outdated.value.length" class="remote" role="status">Inzwischen gespeichert: <span class="text">{{ data.view.guests || '(leer)' }}</span></p>
+            <span class="actions noprint"><IconButton icon="check" label="Gäste speichern" type="submit" class="boxed" /></span>
+          </form>
+          <div v-else-if="data.view.guests" class="guests"><strong>Gäste</strong><p class="text">{{ data.view.guests }}</p></div>
+        </details>
         <nav v-if="data.view.topics.length" id="tagesordnung" class="card agenda" aria-labelledby="agenda-title">
           <h2 id="agenda-title">Tagesordnung</h2>
           <ol>
@@ -194,8 +269,17 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
           <span class="actions">
             <label>Beginn <input v-model="head.draft.value.startTime" type="time"></label>
             <label>Ende <input v-model="head.draft.value.endTime" type="time"></label>
-            <IconButton icon="check" label="Speichern" type="submit" class="boxed" />
+            <label>Sitzungsform
+              <select v-model="head.draft.value.meetingForm">
+                <option value="">keine Angabe</option>
+                <option v-for="(label, value) in meetingForms" :key="value" :value="value">{{ label }}</option>
+              </select>
+            </label>
+            <label>Raum <input v-model="head.draft.value.room" maxlength="100"></label>
           </span>
+          <label>Videokonferenzlink <input v-model="head.draft.value.videoUrl" type="url" maxlength="2000" placeholder="https://…"></label>
+          <label>Whiteboards und Tools (je Zeile eine Adresse, davor optional ein Name) <textarea v-model="head.draft.value.tools" rows="2" maxlength="4000" placeholder="Whiteboard https://…" /></label>
+          <span class="actions"><IconButton icon="check" label="Speichern" type="submit" class="boxed" /></span>
         </form>
         <div v-else-if="data.view.note" class="card note"><strong>Gesamtnotiz</strong><p class="text">{{ data.view.note }}</p></div>
         <div v-if="usedTags.length" class="tagfilter noprint" role="group" aria-label="Nach Tag filtern">
@@ -214,26 +298,8 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
           <IconButton icon="plus" label="+ Thema hinzufügen" tip="Thema hinzufügen" type="submit" class="primary boxed" />
         </form>
       </div>
-      <aside>
+      <aside v-if="data.others.length && sidebar === 'on'" class="noprint">
         <div class="card">
-          <h2>Teilnehmende</h2>
-          <p v-if="moderating" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. Die Rolle gilt für die ganze Serie; bearbeiten dürfen die Moderation und die Protokollführung des Termins. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
-          <div v-for="p in data.view.participants" :key="p.id" class="participant">
-            <label class="check">
-              <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })">
-              <span>{{ p.name }}<span v-if="p.keeper" class="muted"> (Protokollführung)</span></span>
-            </label>
-            <IconButton v-if="moderating" class="noprint" :icon="p.keeper ? 'personDash' : 'personCheck'" :label="`Protokollführung: ${p.name}`" :tip="p.keeper ? 'Protokollführung abgeben' : 'führt Protokoll'" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })" />
-            <RoleSelect v-if="moderating && roleOf(p.id)" :name="p.name" :role="roleOf(p.id)!" @change="role => setRole(p.id, role)" />
-          </div>
-          <form v-if="editable" class="stack guests" @submit.prevent="saveGuests">
-            <label>Gäste (ein Name je Zeile) <textarea v-model="guests.draft.value.guests" rows="2" maxlength="2000" /></label>
-            <p v-if="guests.outdated.value.length" class="remote" role="status">Inzwischen gespeichert: <span class="text">{{ data.view.guests || '(leer)' }}</span></p>
-            <span class="actions noprint"><IconButton icon="check" label="Gäste speichern" type="submit" class="boxed" /></span>
-          </form>
-          <div v-else-if="data.view.guests" class="guests"><strong>Gäste</strong><p class="text">{{ data.view.guests }}</p></div>
-        </div>
-        <div v-if="data.others.length" class="card noprint">
           <h2>Weitere Protokolle</h2>
           <p v-for="o in data.others" :key="o.id"><NuxtLink :to="`/minutes/${o.id}`">{{ longDate(o.date) }}</NuxtLink></p>
         </div>

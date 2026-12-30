@@ -71,6 +71,13 @@
       "when": 1798628877360,
       "tag": "0009_series_access",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798631436034,
+      "tag": "0010_fat_black_knight",
+      "breakpoints": true
     }
   ]
 }

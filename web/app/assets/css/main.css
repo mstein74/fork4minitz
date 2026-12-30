@@ -102,7 +102,16 @@
   .present { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; }
   .guests { margin-top: 0.75rem; }
   .guests textarea { width: 100%; box-sizing: border-box; }
-  .participant { margin-bottom: 0.75rem; }
+  .note .actions input, .note .actions select { height: 2.75rem; box-sizing: border-box; }
+  .meeting { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+  .people summary { cursor: pointer; }
+  .people summary h2 { display: inline; margin-right: 0.75rem; }
+  .people .scroll { overflow-x: auto; }
+  .people table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
+  .people th, .people td { padding: 0.35rem 0.75rem 0.35rem 0; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+  .people tbody th { font-weight: 400; }
+  .people input[type='checkbox'] { width: 1.25rem; height: 1.25rem; }
+  .people select.role { margin: 0; }
   select.role { display: block; max-width: 100%; margin-top: 0.25rem; padding: 0.25rem 0.5rem; font-size: 0.85rem; }
   .subtopics { min-height: 0.5rem; }
   .subtopic { margin: 0 0.75rem 0.75rem 2rem; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius); scroll-margin-top: 6rem; }

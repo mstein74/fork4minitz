@@ -14,6 +14,9 @@ async function login(page: Page, email = 'e2e@example.test') {
   }).toPass({ timeout: 25_000 })
 }
 
+// Die Teilnehmenden sind zunächst zugeklappt
+const openPeople = (page: Page) => page.locator('.people summary').click()
+
 test('ohne Anmeldung gibt es keine Daten', async ({ page, request }) => {
   expect((await request.get('/api/series')).status()).toBe(401)
   expect((await request.get('/api/tasks')).status()).toBe(401)
@@ -88,9 +91,24 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByLabel('Zuständig').selectOption({ label: 'E2E Test' })
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(page.getByText('Nur heute wichtig')).toBeVisible()
+  // Sitzungsangaben; die Notiz-Karte hat ihre eigene Speichern-Schaltfläche
+  const head = page.locator('form.note')
+  await head.getByLabel('Sitzungsform').selectOption('hybrid')
+  await head.getByLabel('Raum').fill('2.14')
+  await head.getByLabel('Videokonferenzlink').fill('https://meet.example.org/runde')
+  await head.getByLabel(/^Whiteboards und Tools/).fill('javascript:alert(1)')
+  await head.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await head.getByLabel(/^Whiteboards und Tools/).fill('Whiteboard https://board.example.org/a')
+  await head.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.locator('.meeting')).toContainText('Raum: 2.14')
+  await expect(page.locator('.meeting').getByRole('link', { name: 'Whiteboard' })).toHaveAttribute('href', 'https://board.example.org/a')
+
+  await openPeople(page)
   await page.getByLabel('Gäste (ein Name je Zeile)').fill('Gast Eins')
   await page.getByRole('button', { name: 'Gäste speichern' }).click()
   await page.reload()
+  await openPeople(page)
   await expect(page.getByLabel('Gäste (ein Name je Zeile)')).toHaveValue('Gast Eins')
 
   // Reihenfolge: zweites Thema anlegen, per Tastatur nach oben, Aufgabe per Maus hineinziehen
@@ -163,7 +181,12 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByRole('button', { name: 'Protokoll abschließen' }).click()
   await expect(page.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Aufgabe' })).toHaveCount(0)
+  await expect(page.getByText('Gast Eins')).toBeHidden()
+  // Im Ausdruck stehen die Teilnehmenden auch ohne Aufklappen
+  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
   await expect(page.getByText('Gast Eins')).toBeVisible()
+  await page.evaluate(() => dispatchEvent(new Event('afterprint')))
+  await expect(page.getByText('Gast Eins')).toBeHidden()
   // Änderungen an abgeschlossenen Protokollen lehnt auch der Server ab
   const id = page.url().split('/').pop()!
   const token = await page.locator('meta[name="csrf-token"]').getAttribute('content')
@@ -181,6 +204,18 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await expect(page.getByText('Nur heute wichtig')).toHaveCount(0)
   await expect(page.getByText('Gilt für jede Sitzung')).toBeVisible()
   await expect(page.getByText('Hintergrund zum Thema')).toBeVisible()
+
+  // Sitzungsangaben kommen aus dem letzten Protokoll mit
+  await expect(page.locator('.meeting')).toContainText('Raum: 2.14')
+
+  // Rechte Spalte lässt sich ausblenden und bleibt es nach dem Neuladen
+  const aside = page.getByRole('heading', { name: 'Weitere Protokolle' })
+  await page.getByRole('button', { name: 'Seitenleiste ausblenden' }).click()
+  await expect(aside).toHaveCount(0)
+  await page.reload()
+  await expect(aside).toHaveCount(0)
+  await page.getByRole('button', { name: 'Seitenleiste einblenden' }).click()
+  await expect(aside).toBeVisible()
 
   await page.getByRole('link', { name: 'Start' }).click()
   // erst wenn die Startseite steht: die Protokollseite hat eine gleich benannte Checkbox
@@ -224,7 +259,7 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
   await a.getByLabel('Datum der Sitzung').fill('2027-02-02')
   await a.getByRole('button', { name: 'Protokoll anlegen' }).click()
   await expect(a.getByRole('heading', { name: /Protokoll vom/ })).toBeVisible()
-  await expect(a.getByRole('checkbox', { name: 'E2E Zwei' })).toHaveCount(0)
+  await expect(a.getByRole('checkbox', { name: 'E2E Zwei', exact: true })).toHaveCount(0)
 
   // Erst jetzt hinzugefügt: erscheint trotzdem im Entwurf und lässt sich ankreuzen
   const token = await a.locator('meta[name="csrf-token"]').getAttribute('content')
@@ -233,27 +268,30 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
     body: JSON.stringify({ email: 'e2e-zwei@example.test', role: 'invited' }),
   })).status, [seriesId, token])
   expect(added).toBe(200)
-  await a.getByRole('checkbox', { name: 'E2E Zwei' }).click()
-  await expect(a.getByRole('checkbox', { name: 'E2E Zwei' })).toBeChecked()
+  await openPeople(a)
+  await a.getByRole('checkbox', { name: 'E2E Zwei', exact: true }).click()
+  await expect(a.getByRole('checkbox', { name: 'E2E Zwei', exact: true })).toBeChecked()
   await a.reload()
-  await expect(a.getByRole('checkbox', { name: 'E2E Zwei' })).toBeChecked()
+  await openPeople(a)
+  await expect(a.getByRole('checkbox', { name: 'E2E Zwei', exact: true })).toBeChecked()
 
   await login(b, 'e2e-zwei@example.test')
   await b.goto(a.url())
+  await openPeople(b)
   await expect(a.getByText('Auch hier:')).toContainText('E2E Zwei')
   await expect(b.getByText('Auch hier:')).toContainText('E2E Test')
 
   // Eingeladene lesen nur; mit der Rolle Moderation darf ohne Neuladen bearbeitet werden
   await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toHaveCount(0)
   // Protokollführung darf den Inhalt bearbeiten, aber nicht abschließen
-  await a.getByRole('button', { name: 'Protokollführung: E2E Zwei' }).click()
+  await a.getByRole('checkbox', { name: 'Protokollführung: E2E Zwei' }).click()
   await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toBeVisible()
   await expect(b.getByRole('button', { name: 'Protokoll abschließen' })).toHaveCount(0)
   await expect(b.getByRole('combobox', { name: /^Rolle:/ })).toHaveCount(0)
   await b.getByLabel('Neues Thema').fill('Von der Protokollführung')
   await b.getByRole('button', { name: '+ Thema hinzufügen' }).click()
   await expect(a.getByRole('heading', { name: /Von der Protokollführung/ })).toBeVisible()
-  await a.getByRole('button', { name: 'Protokollführung: E2E Zwei' }).click()
+  await a.getByRole('checkbox', { name: 'Protokollführung: E2E Zwei' }).click()
   await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toHaveCount(0)
 
   await a.getByRole('combobox', { name: 'Rolle: E2E Zwei' }).selectOption('moderator')

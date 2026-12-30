@@ -58,3 +58,19 @@ export function linkError(target: string, rules: LinkRules | null): string | nul
   }
   return null
 }
+
+export const isWebUrl = (target: string) => linkKind(target) === 'url'
+
+export const meetingForms = { onsite: 'Präsenz', video: 'Videokonferenz', hybrid: 'Hybrid-Sitzung' } as const
+
+// Whiteboards und Tools: je Zeile eine Adresse, davor optional eine Bezeichnung.
+// null, wenn eine Zeile nicht auf eine http- oder https-Adresse endet.
+export function toolLinks(lines: string): { label: string, url: string }[] | null {
+  const links = []
+  for (const line of lines.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const url = line.split(/\s+/).at(-1)!
+    if (!isWebUrl(url)) return null
+    links.push({ label: line.slice(0, -url.length).trim() || new URL(url).hostname, url })
+  }
+  return links
+}

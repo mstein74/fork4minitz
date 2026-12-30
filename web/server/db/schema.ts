@@ -48,6 +48,11 @@ export const minutes = pgTable('minutes', {
   startTime: text('start_time').notNull().default(''),
   endTime: text('end_time').notNull().default(''),
   note: text().notNull().default(''),
+  meetingForm: text('meeting_form').notNull().default(''),
+  room: text().notNull().default(''),
+  videoUrl: text('video_url').notNull().default(''),
+  // Whiteboards und Tools, je Zeile „Bezeichnung https://…“
+  tools: text().notNull().default(''),
   finalizedAt: timestamp('finalized_at', { withTimezone: true }),
   finalizedBy: text('finalized_by').references(() => user.id, { onDelete: 'set null' }),
   // Unveränderlicher Stand zum Zeitpunkt des Abschlusses
