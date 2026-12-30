@@ -133,13 +133,16 @@
   .item .side { text-align: right; }
   .text { white-space: pre-wrap; }
   .done { text-decoration: line-through; }
-  .check { display: flex; flex-direction: row; gap: 0.6rem; align-items: flex-start; min-height: 2.25rem; }
+  .check { display: flex; flex-direction: row; gap: 0.6rem; align-items: center; min-height: 2.25rem; }
+  /* Kopfzeile eines Themas: alle Bedienelemente auf einer Mittellinie */
+  .topic .head .actions { align-items: center; }
+  .topic .head select.role { margin: 0; min-height: 2.25rem; }
 
   label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; }
   label.check { font-weight: 400; }
   input, select, textarea { font: inherit; padding: 0.5rem 0.65rem; border: 1px solid #7b8494; border-radius: 6px; background: var(--color-surface); }
   :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
-  input[type='checkbox'] { width: 1.25rem; height: 1.25rem; margin: 0.15rem 0 0; accent-color: var(--color-primary); }
+  input[type='checkbox'] { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-primary); }
 
   button {
     font: inherit;
