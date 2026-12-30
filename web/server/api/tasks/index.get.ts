@@ -1,6 +1,6 @@
 import { and, asc, count, eq, lt, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
-import { items, meetingSeries, seriesMembers, topics } from '../../db/schema'
+import { items, meetingSeries, seriesAccess, topics } from '../../db/schema'
 import type { TaskPage } from '../../../shared/tasks'
 import { requireUser } from '../../utils/auth'
 import { useDb } from '../../utils/db'
@@ -28,12 +28,12 @@ export default defineEventHandler(async (event): Promise<TaskPage> => {
     filters.push(sql`concat_ws(' ', ${items.text}, ${meetingSeries.name}, ${meetingSeries.project}, ${topics.title}, array_to_string(${items.tags}, ' ')) ilike ${like}`)
   }
   const where = and(...filters)
-  const mine = and(eq(seriesMembers.seriesId, topics.seriesId), eq(seriesMembers.userId, user.id))
+  const mine = and(eq(seriesAccess.seriesId, topics.seriesId), eq(seriesAccess.userId, user.id))
 
   // Erst der Entwurf, falls die Aufgabe dort steht und man ihn sehen darf,
   // sonst das neueste abgeschlossene Protokoll, das sie enthält
   const minuteId = sql<string | null>`coalesce(
-    (select m.id from minutes m where m.series_id = ${topics.seriesId} and m.finalized_at is null and ${seriesMembers.role} <> 'informed'
+    (select m.id from minutes m where m.series_id = ${topics.seriesId} and m.finalized_at is null and ${seriesAccess.role} <> 'informed'
       and (not ${items.done} or ${items.doneInMinute} is null or ${items.doneInMinute} = m.id)),
     (select m.id from minutes m where m.series_id = ${topics.seriesId} and m.finalized_at is not null
       and jsonb_path_exists(m.snapshot, '$.topics[*].items[*] ? (@.id == $id)', jsonb_build_object('id', ${items.id}::text))
@@ -43,7 +43,7 @@ export default defineEventHandler(async (event): Promise<TaskPage> => {
   const [found] = await db.select({ total: count() }).from(items)
     .innerJoin(topics, eq(topics.id, items.topicId))
     .innerJoin(meetingSeries, eq(meetingSeries.id, topics.seriesId))
-    .innerJoin(seriesMembers, mine)
+    .innerJoin(seriesAccess, mine)
     .where(where)
   const total = found!.total
   const pages = Math.max(1, Math.ceil(total / size))
@@ -58,7 +58,7 @@ export default defineEventHandler(async (event): Promise<TaskPage> => {
   }).from(items)
     .innerJoin(topics, eq(topics.id, items.topicId))
     .innerJoin(meetingSeries, eq(meetingSeries.id, topics.seriesId))
-    .innerJoin(seriesMembers, mine)
+    .innerJoin(seriesAccess, mine)
     .where(where).orderBy(...order).limit(size).offset((current - 1) * size)
 
   return { tasks: rows.map(r => ({ ...r, doneAt: r.doneAt?.toISOString() ?? null })), total, page: current, pages }

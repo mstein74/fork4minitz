@@ -48,8 +48,21 @@ services:
       NUXT_PUBLIC_APP_NAME: ${APP_NAME:-Protokolle}
       NUXT_PUBLIC_BROWSER_TITLE: ${BROWSER_TITLE:-}
       THEME_DIR: /theme
+      # Anmeldung gegen Active Directory (leer = abgeschaltet)
+      LDAP_URL: ${LDAP_URL:-}
+      LDAP_BIND_DN: ${LDAP_BIND_DN:-}
+      LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:-}
+      LDAP_BASE_DN: ${LDAP_BASE_DN:-}
+      LDAP_GROUP_BASE_DN: ${LDAP_GROUP_BASE_DN:-}
+      LDAP_USER_FILTER: ${LDAP_USER_FILTER:-}
+      LDAP_GROUP_FILTER: ${LDAP_GROUP_FILTER:-}
+      LDAP_LOGIN_GROUP: ${LDAP_LOGIN_GROUP:-}
+      LDAP_CA_FILE: /ldap/ca.crt
+      ADMIN_GROUP: ${ADMIN_GROUP:-}
     volumes:
       - ${THEME_DIR:-./theme}:/theme:ro
+      # eigene Zertifizierungsstelle des AD (PEM); ohne Angabe eine leere Datei
+      - ${LDAP_CA:-/dev/null}:/ldap/ca.crt:ro
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:

@@ -1,6 +1,6 @@
 import { and, asc, eq, ne, sql } from 'drizzle-orm'
 import { buildAgenda, type MinuteView } from '../../shared/minutes'
-import { items, meetingSeries, minutes, participants, seriesMembers, topics, user } from '../db/schema'
+import { items, meetingSeries, minutes, participants, seriesAccess, topics, user } from '../db/schema'
 import type { Db, Tx } from './access'
 
 export async function draftView(db: Db | Tx, minute: typeof minutes.$inferSelect): Promise<MinuteView> {
@@ -12,9 +12,9 @@ export async function draftView(db: Db | Tx, minute: typeof minutes.$inferSelect
     present: sql<boolean>`coalesce(${participants.present}, false)`,
     keeper: sql<boolean>`coalesce(${participants.keeper}, false)`,
   })
-    .from(seriesMembers).innerJoin(user, eq(user.id, seriesMembers.userId))
-    .leftJoin(participants, and(eq(participants.userId, seriesMembers.userId), eq(participants.minuteId, minute.id)))
-    .where(and(eq(seriesMembers.seriesId, minute.seriesId), ne(seriesMembers.role, 'informed'))).orderBy(asc(user.name))
+    .from(seriesAccess).innerJoin(user, eq(user.id, seriesAccess.userId))
+    .leftJoin(participants, and(eq(participants.userId, seriesAccess.userId), eq(participants.minuteId, minute.id)))
+    .where(and(eq(seriesAccess.seriesId, minute.seriesId), ne(seriesAccess.role, 'informed'))).orderBy(asc(user.name))
   const [series] = await db.select({ note: meetingSeries.note }).from(meetingSeries).where(eq(meetingSeries.id, minute.seriesId))
   const topicRows = await db.select().from(topics).where(eq(topics.seriesId, minute.seriesId)).orderBy(asc(topics.sort), asc(topics.position))
   const itemRows = await db.select({ item: items, assigneeName: user.name }).from(items)

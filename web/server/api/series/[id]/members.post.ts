@@ -1,7 +1,8 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { seriesMembers, user as users } from '../../../db/schema'
+import { seriesAccess, seriesMembers, user as users } from '../../../db/schema'
 import { parseId, requireRole } from '../../../services/access'
+import { ensureModerator, lockSeries } from '../../../services/moderation'
 import { requireUser } from '../../../utils/auth'
 import { publish } from '../../../utils/bus'
 import { useDb } from '../../../utils/db'
@@ -18,6 +19,7 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, body.parse)
   await useDb().transaction(async (tx) => {
     await requireRole(tx, seriesId, user.id, 'moderator')
+    await lockSeries(tx, seriesId)
     await publish(tx, { kind: 'changed', seriesId })
     let userId: string
     if ('userId' in input) {
@@ -30,12 +32,6 @@ export default defineEventHandler(async (event) => {
       if (!found) throw createError({ statusCode: 404, statusMessage: 'Kein Konto mit dieser E-Mail-Adresse' })
       userId = found.id
     }
-    if (input.role !== 'moderator') {
-      const others = await tx.select().from(seriesMembers)
-        .where(and(eq(seriesMembers.seriesId, seriesId), eq(seriesMembers.role, 'moderator'), ne(seriesMembers.userId, userId)))
-        .for('update')
-      if (!others.length) throw createError({ statusCode: 409, statusMessage: 'Eine Serie braucht eine Moderation' })
-    }
     if (input.role === null) {
       await tx.delete(seriesMembers).where(and(eq(seriesMembers.seriesId, seriesId), eq(seriesMembers.userId, userId)))
     }
@@ -43,6 +39,13 @@ export default defineEventHandler(async (event) => {
       await tx.insert(seriesMembers).values({ seriesId, userId, role: input.role })
         .onConflictDoUpdate({ target: [seriesMembers.seriesId, seriesMembers.userId], set: { role: input.role } })
     }
+    // Eine Gruppe mit höherer Rolle ließe die Änderung ins Leere laufen
+    const [now] = await tx.select({ role: seriesAccess.role }).from(seriesAccess)
+      .where(and(eq(seriesAccess.seriesId, seriesId), eq(seriesAccess.userId, userId)))
+    if ((now?.role ?? null) !== input.role) {
+      throw createError({ statusCode: 409, statusMessage: 'Die Rolle kommt aus einer Gruppe und lässt sich nur dort ändern' })
+    }
+    await ensureModerator(tx, seriesId)
   })
   return { ok: true }
 })

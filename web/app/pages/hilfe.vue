@@ -26,6 +26,9 @@ const legend: [IconName, string][] = [
     <p>Oben im Protokoll steht die Tagesordnung. Ein Klick springt zum Thema.</p>
     <p>Die Moderation kann Themen, Informationen und Aufgaben am Griff ⠿ mit Maus oder Finger ziehen, Einträge auch in ein anderes Thema. Ohne Maus gehen die Pfeile ↑ ↓, und beim Bearbeiten lässt sich das Thema wechseln. Die Reihenfolge gilt auch für die folgenden Protokolle.</p>
 
+    <h2>Anmeldung und AD-Gruppen</h2>
+    <p>Ist das Active Directory angebunden, meldest du dich mit deinem Windows-Anmeldenamen an. Die Moderation kann auf der Seite der Serie AD-Gruppen eine Rolle geben; gilt für dich mehr als eine, zählt die höchste. Gruppenmitglieder erscheinen nach ihrer ersten Anmeldung.</p>
+
     <h2>Unterpunkte</h2>
     <p>Mit „+ Unterpunkt“ gliederst du ein Thema, etwa „1. Bericht aus Abteilung A“ mit 1.1 und 1.2. Es gibt eine Ebene. Über die Auswahl neben dem Titel wird aus einem Thema ein Unterpunkt und umgekehrt.</p>
 

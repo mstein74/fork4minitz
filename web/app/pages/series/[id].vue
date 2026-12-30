@@ -4,6 +4,7 @@ const { data: series, error, refresh } = await useFetch(`/api/series/${route.par
 if (error.value) throw createError({ statusCode: error.value.statusCode, statusMessage: 'Serie nicht gefunden', fatal: true })
 const { $csrfFetch } = useNuxtApp()
 const { data: types } = await useFetch('/api/types')
+const { data: branding } = await useFetch('/api/branding')
 
 async function setType(event: Event) {
   toast.clear()
@@ -30,6 +31,19 @@ async function createMinute() {
     await navigateTo(`/minutes/${id}`)
   }
   catch (e) { fail(e) }
+}
+
+const groupName = ref('')
+const groupRole = ref('invited')
+
+async function group(name: string, value: string | null) {
+  toast.clear()
+  try {
+    await $csrfFetch(`/api/series/${route.params.id}/groups`, { method: 'POST', body: { name, role: value } })
+    groupName.value = ''
+  }
+  catch (e) { fail(e) }
+  await refresh()
 }
 
 async function member(body: object) {
@@ -68,10 +82,10 @@ async function member(body: object) {
       <h2>Mitglieder</h2>
       <p v-for="p in series.members" :key="p.id" class="row">
         <span>{{ p.name }}<br>
-          <RoleSelect v-if="moderator" :name="p.name" :role="p.role" @change="value => member({ userId: p.id, role: value })" />
-          <span v-else class="muted">{{ roles[p.role] }}</span>
+          <RoleSelect v-if="moderator && p.direct" :name="p.name" :role="p.role" @change="value => member({ userId: p.id, role: value })" />
+          <span v-else class="muted">{{ roles[p.role] }}<template v-if="!p.direct"> (über Gruppe)</template></span>
         </span>
-        <IconButton v-if="moderator" icon="personRemove" :label="`${p.name} entfernen`" tip="Aus der Serie entfernen" @click="member({ userId: p.id, role: null })" />
+        <IconButton v-if="moderator && p.direct" icon="personRemove" :label="`${p.name} entfernen`" tip="Aus der Serie entfernen" @click="member({ userId: p.id, role: null })" />
       </p>
       <form v-if="moderator" class="stack" @submit.prevent="member({ email, role })">
         <label>E-Mail-Adresse <input v-model="email" type="email" required></label>
@@ -82,6 +96,23 @@ async function member(body: object) {
         </label>
         <IconButton icon="personAdd" label="Hinzufügen" tip="Mitglied hinzufügen" type="submit" class="boxed" />
       </form>
+      <template v-if="branding?.ldap || series.groups.length">
+        <h2>AD-Gruppen</h2>
+        <p v-for="g in series.groups" :key="g.name" class="row">
+          <span>{{ g.name }}<br><span class="muted">{{ roles[g.role] }}</span></span>
+          <IconButton v-if="moderator" icon="trash" :label="`Gruppe ${g.name} entfernen`" tip="Gruppe entfernen" @click="group(g.name, null)" />
+        </p>
+        <form v-if="moderator" class="stack" @submit.prevent="group(groupName, groupRole)">
+          <label>Gruppenname <input v-model="groupName" required maxlength="256"></label>
+          <label>Rolle der Gruppe
+            <select v-model="groupRole">
+              <option v-for="(label, value) in roles" :key="value" :value="value">{{ label }}</option>
+            </select>
+          </label>
+          <IconButton icon="plus" label="Gruppe hinzufügen" type="submit" class="boxed" />
+        </form>
+        <p class="muted">Gruppenmitglieder erscheinen nach ihrer ersten Anmeldung.</p>
+      </template>
     </aside>
   </main>
 </template>
