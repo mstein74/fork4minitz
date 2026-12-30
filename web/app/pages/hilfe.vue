@@ -17,6 +17,7 @@ const legend: [IconName, string][] = [
     <h2>Ablauf einer Sitzung</h2>
     <ol>
       <li>Serie öffnen, Datum wählen, „Protokoll anlegen“. Je Serie gibt es höchstens einen Entwurf.</li>
+      <li>Sitzungsform, Raum, Videokonferenzlink sowie Whiteboards und Tools eintragen und speichern. Ein neues Protokoll übernimmt diese Angaben aus dem letzten.</li>
       <li>„Teilnehmende“ aufklappen, Anwesende abhaken und die Protokollführung ankreuzen.</li>
       <li>Themen, Informationen und Aufgaben erfassen.</li>
       <li>„Protokoll abschließen“. Danach ist es nicht mehr änderbar.</li>

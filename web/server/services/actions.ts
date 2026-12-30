@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull, max } from 'drizzle-orm'
 import { z } from 'zod'
 import { items, meetingSeries, minutes, participants, seriesAccess, seriesTypes, topics } from '../db/schema'
 import { notFound, requireRole, type Db, type Tx } from './access'
-import { cleanTarget, linkError } from '../../shared/links'
+import { cleanTarget, isWebUrl, linkError, toolLinks } from '../../shared/links'
 import { publish } from '../utils/bus'
 import { draftView } from './view'
 
@@ -14,7 +14,10 @@ export const actionSchema = z.discriminatedUnion('type', [
   // Änderungen nennen nur die geänderten Felder. `base` ist der Stand, auf dem die Eingabe
   // aufbaut: weicht der gespeicherte Stand davon ab, hat inzwischen jemand anderes gespeichert.
   z.object({ type: z.literal('setHead'), note: z.string().max(5000).optional(), startTime: time.optional(), endTime: time.optional(), guests: z.string().max(2000).optional(),
-    base: z.object({ note: z.string(), startTime: z.string(), endTime: z.string(), guests: z.string() }).partial().optional() }),
+    meetingForm: z.enum(['', 'onsite', 'video', 'hybrid']).optional(), room: z.string().trim().max(100).optional(),
+    videoUrl: z.string().trim().max(2000).refine(v => !v || isWebUrl(v), 'Der Videokonferenzlink muss mit http:// oder https:// beginnen').optional(),
+    tools: z.string().max(4000).refine(v => toolLinks(v) !== null, 'Jede Zeile bei Whiteboards und Tools muss mit einer http- oder https-Adresse enden').optional(),
+    base: z.object({ note: z.string(), startTime: z.string(), endTime: z.string(), guests: z.string(), meetingForm: z.string(), room: z.string(), videoUrl: z.string(), tools: z.string() }).partial().optional() }),
   z.object({ type: z.literal('setSeriesNote'), note: z.string().max(5000), base: z.string().optional() }),
   z.object({ type: z.literal('setParticipant'), userId: z.string(), present: z.boolean().optional(), keeper: z.boolean().optional() }),
   z.object({ type: z.literal('addTopic'), title: text(200), parentId: z.uuid().optional() }),
@@ -113,13 +116,10 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
 
     switch (action.type) {
       case 'setHead': {
-        const { note, startTime, endTime, guests, base } = action
-        unchanged(minute.note, base?.note, note)
-        unchanged(minute.startTime, base?.startTime, startTime)
-        unchanged(minute.endTime, base?.endTime, endTime)
-        unchanged(minute.guests, base?.guests, guests)
-        if ([note, startTime, endTime, guests].some(v => v !== undefined)) {
-          await tx.update(minutes).set({ note, startTime, endTime, guests }).where(eq(minutes.id, minute.id))
+        const { type: _, base, ...changes } = action
+        for (const field of Object.keys(changes) as (keyof typeof changes)[]) unchanged(minute[field], base?.[field], changes[field])
+        if (Object.values(changes).some(v => v !== undefined)) {
+          await tx.update(minutes).set(changes).where(eq(minutes.id, minute.id))
         }
         break
       }
@@ -274,7 +274,9 @@ export async function createMinute(db: Db, seriesId: string, userId: string, dat
     if (existing.some(m => !m.finalizedAt)) throw conflict('Es gibt schon einen offenen Entwurf')
     if (existing[0] && date <= existing[0].date) throw conflict('Das Datum muss nach dem letzten Protokoll liegen')
     await publish(tx, { kind: 'changed', seriesId })
-    const [minute] = await tx.insert(minutes).values({ seriesId, date }).returning({ id: minutes.id })
+    // Raum, Videolink und Tools bleiben meist gleich und werden aus der letzten Sitzung übernommen
+    const { meetingForm, room, videoUrl, tools } = existing[0] ?? {}
+    const [minute] = await tx.insert(minutes).values({ seriesId, date, meetingForm, room, videoUrl, tools }).returning({ id: minutes.id })
     const members = await tx.select().from(seriesAccess).where(eq(seriesAccess.seriesId, seriesId))
     const attending = members.filter(m => m.role !== 'informed')
     await tx.insert(participants).values(attending.map(m => ({ minuteId: minute!.id, userId: m.userId })))

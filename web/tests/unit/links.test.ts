@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanTarget, linkError, linkKind } from '../../shared/links'
+import { cleanTarget, linkError, linkKind, toolLinks } from '../../shared/links'
 
 const rules = { drives: [{ letter: 'F', label: 'Fileserver' }], extensions: ['pdf', 'docx'] }
 
@@ -31,4 +31,11 @@ describe('linkError', () => {
     expect(linkError('F:\\a.pdf', null)).toContain('keine Laufwerke')
     expect(linkError('https://example.org/x.exe', rules)).toBeNull()
   })
+})
+
+it('Whiteboards und Tools: nur Webadressen, Bezeichnung optional', () => {
+  expect(toolLinks('Board https://a.example.org/x\n\nhttps://b.example.org')).toEqual([
+    { label: 'Board', url: 'https://a.example.org/x' }, { label: 'b.example.org', url: 'https://b.example.org' },
+  ])
+  expect(toolLinks('Board javascript:alert(1)')).toBeNull()
 })

@@ -102,6 +102,8 @@
   .present { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; }
   .guests { margin-top: 0.75rem; }
   .guests textarea { width: 100%; box-sizing: border-box; }
+  .note .actions input, .note .actions select { height: 2.75rem; box-sizing: border-box; }
+  .meeting { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin: 0.25rem 0 0; overflow-wrap: anywhere; }
   .people summary { cursor: pointer; }
   .people summary h2 { display: inline; margin-right: 0.75rem; }
   .people .scroll { overflow-x: auto; }

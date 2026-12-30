@@ -22,6 +22,11 @@ export type MinuteView = {
   startTime: string
   endTime: string
   note: string
+  // fehlen in Protokollen, die vor Einführung der Sitzungsangaben abgeschlossen wurden
+  meetingForm?: string
+  room?: string
+  videoUrl?: string
+  tools?: string
   // fehlt in Protokollen, die vor Einführung der Erläuterung abgeschlossen wurden
   seriesNote?: string
   participants: ParticipantView[]

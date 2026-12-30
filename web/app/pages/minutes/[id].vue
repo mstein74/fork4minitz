@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Action } from '~~/server/services/actions'
+import { isWebUrl, meetingForms, toolLinks } from '#shared/links'
 import type { Role } from '#shared/minutes'
 import type { NumberedTopic } from '~/components/TopicCard.vue'
 import type { SaveResult } from '~/composables/useEditor'
@@ -30,12 +31,22 @@ const { others, connected } = useLive(`/api/minutes/${route.params.id}/events`, 
 
 const head = useEditor(`head-${route.params.id}`, () => ({
   note: data.value!.view.note, startTime: data.value!.view.startTime, endTime: data.value!.view.endTime,
+  meetingForm: data.value!.view.meetingForm ?? '', room: data.value!.view.room ?? '',
+  videoUrl: data.value!.view.videoUrl ?? '', tools: data.value!.view.tools ?? '',
 }))
 head.open()
 const guests = useEditor(`guests-${route.params.id}`, () => ({ guests: data.value!.view.guests ?? '' }))
 guests.open()
 
-const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende' }
+const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende', meetingForm: 'Sitzungsform', room: 'Raum', videoUrl: 'Videokonferenzlink', tools: 'Whiteboards und Tools' }
+
+const meeting = computed(() => {
+  const { meetingForm, room, videoUrl, tools } = data.value!.view
+  return {
+    form: meetingForms[meetingForm as keyof typeof meetingForms], room,
+    video: videoUrl && isWebUrl(videoUrl) ? videoUrl : '', tools: toolLinks(tools ?? '') ?? [],
+  }
+})
 
 const editable = computed(() => Boolean(data.value?.canEdit && !data.value.finalized))
 const moderating = computed(() => editable.value && Boolean(data.value?.canModerate))
@@ -61,7 +72,7 @@ async function run(action: Action): Promise<SaveResult> {
 provideRun(run)
 
 async function saveHead() {
-  const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base }))
+  const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base } as Action))
   if (result === 'ok') head.open()
 }
 
@@ -184,6 +195,12 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         <IconButton icon="unlock" label="Wieder öffnen" v-if="data.canReopen" class="boxed" @click="run({ type: 'reopen' })" />
       </span>
     </div>
+    <p v-if="meeting.form || meeting.room || meeting.video || meeting.tools.length" class="meeting">
+      <strong v-if="meeting.form">{{ meeting.form }}</strong>
+      <span v-if="meeting.room">Raum: {{ meeting.room }}</span>
+      <a v-if="meeting.video" :href="meeting.video" target="_blank" rel="noopener noreferrer">Videokonferenz beitreten</a>
+      <a v-for="(tool, i) in meeting.tools" :key="i" :href="tool.url" target="_blank" rel="noopener noreferrer">{{ tool.label }}</a>
+    </p>
     <p v-if="!connected" role="status" class="error noprint">Keine Live-Verbindung. Falls der Hinweis bleibt, bitte die Seite neu laden.</p>
     <p v-if="others.length" class="present noprint" role="status">Auch hier: <span v-for="name in others" :key="name" class="chip">{{ name }}</span></p>
     <div class="columns inner">
@@ -252,8 +269,17 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
           <span class="actions">
             <label>Beginn <input v-model="head.draft.value.startTime" type="time"></label>
             <label>Ende <input v-model="head.draft.value.endTime" type="time"></label>
-            <IconButton icon="check" label="Speichern" type="submit" class="boxed" />
+            <label>Sitzungsform
+              <select v-model="head.draft.value.meetingForm">
+                <option value="">keine Angabe</option>
+                <option v-for="(label, value) in meetingForms" :key="value" :value="value">{{ label }}</option>
+              </select>
+            </label>
+            <label>Raum <input v-model="head.draft.value.room" maxlength="100"></label>
           </span>
+          <label>Videokonferenzlink <input v-model="head.draft.value.videoUrl" type="url" maxlength="2000" placeholder="https://…"></label>
+          <label>Whiteboards und Tools (je Zeile eine Adresse, davor optional ein Name) <textarea v-model="head.draft.value.tools" rows="2" maxlength="4000" placeholder="Whiteboard https://…" /></label>
+          <span class="actions"><IconButton icon="check" label="Speichern" type="submit" class="boxed" /></span>
         </form>
         <div v-else-if="data.view.note" class="card note"><strong>Gesamtnotiz</strong><p class="text">{{ data.view.note }}</p></div>
         <div v-if="usedTags.length" class="tagfilter noprint" role="group" aria-label="Nach Tag filtern">

@@ -91,6 +91,19 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByLabel('Zuständig').selectOption({ label: 'E2E Test' })
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(page.getByText('Nur heute wichtig')).toBeVisible()
+  // Sitzungsangaben; die Notiz-Karte hat ihre eigene Speichern-Schaltfläche
+  const head = page.locator('form.note')
+  await head.getByLabel('Sitzungsform').selectOption('hybrid')
+  await head.getByLabel('Raum').fill('2.14')
+  await head.getByLabel('Videokonferenzlink').fill('https://meet.example.org/runde')
+  await head.getByLabel(/^Whiteboards und Tools/).fill('javascript:alert(1)')
+  await head.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await head.getByLabel(/^Whiteboards und Tools/).fill('Whiteboard https://board.example.org/a')
+  await head.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.locator('.meeting')).toContainText('Raum: 2.14')
+  await expect(page.locator('.meeting').getByRole('link', { name: 'Whiteboard' })).toHaveAttribute('href', 'https://board.example.org/a')
+
   await openPeople(page)
   await page.getByLabel('Gäste (ein Name je Zeile)').fill('Gast Eins')
   await page.getByRole('button', { name: 'Gäste speichern' }).click()
@@ -191,6 +204,9 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await expect(page.getByText('Nur heute wichtig')).toHaveCount(0)
   await expect(page.getByText('Gilt für jede Sitzung')).toBeVisible()
   await expect(page.getByText('Hintergrund zum Thema')).toBeVisible()
+
+  // Sitzungsangaben kommen aus dem letzten Protokoll mit
+  await expect(page.locator('.meeting')).toContainText('Raum: 2.14')
 
   // Rechte Spalte lässt sich ausblenden und bleibt es nach dem Neuladen
   const aside = page.getByRole('heading', { name: 'Weitere Protokolle' })
