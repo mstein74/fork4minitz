@@ -74,8 +74,10 @@
   a.row:hover { border-color: var(--color-primary); box-shadow: 0 4px 14px rgb(16 24 40 / 10%); }
   .toolbar { position: sticky; top: 0; z-index: 5; background: var(--color-background); padding: 0.5rem 0; }
   .topics { display: flex; flex-direction: column; gap: 1rem; }
-  .agenda ol { margin: 0.5rem 0 0; padding-left: 1.5rem; }
-  .agenda li { line-height: 1.9; }
+  .agenda ol { margin: 0.5rem 0 0; padding-left: 0; }
+  .agenda li { line-height: 1.9; list-style: none; }
+  .agenda ol ol { margin: 0; padding-left: 2rem; }
+  .agenda .number { display: inline-block; min-width: 2rem; }
   .agenda a { text-decoration: none; font-weight: 600; }
   .agenda a:hover { text-decoration: underline; }
   .up { margin-left: auto; align-self: center; font-size: 0.85rem; text-decoration: none; }
@@ -102,6 +104,12 @@
   .guests textarea { width: 100%; box-sizing: border-box; }
   .participant { margin-bottom: 0.75rem; }
   select.role { display: block; max-width: 100%; margin-top: 0.25rem; padding: 0.25rem 0.5rem; font-size: 0.85rem; }
+  .subtopics { min-height: 0.5rem; }
+  .subtopic { margin: 0 0.75rem 0.75rem 2rem; border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius); scroll-margin-top: 6rem; }
+  .links { padding: 0.25rem 1.25rem 0.5rem; }
+  .links ul { list-style: none; margin: 0; padding: 0; }
+  .links li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .links code { overflow-wrap: anywhere; user-select: all; }
   .sortable-ghost { opacity: 0.4; outline: 2px dashed var(--color-primary); }
   .sortable-drag { background: var(--color-surface); box-shadow: 0 8px 24px rgb(16 24 40 / 18%); }
   .topic .explanation { padding: 0.5rem 1.25rem; border-top: 1px solid var(--color-border); }

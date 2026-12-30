@@ -7,7 +7,7 @@ export const dragging = { active: false }
 
 // Macht eine Liste ziehbar. Vue bleibt Herr über das DOM: die Verschiebung wird sofort
 // zurückgenommen und erst durch die neuen Daten vom Server sichtbar.
-export function useSortable(list: Ref<HTMLElement | undefined>, enabled: () => boolean, group: 'topics' | 'items', onMove: (move: Move) => void) {
+export function useSortable(list: Ref<HTMLElement | undefined>, enabled: () => boolean, options: { group: string, handle: string }, onMove: (move: Move) => void) {
   let sortable: Sortable | undefined
   let next: ChildNode | null = null
 
@@ -16,9 +16,10 @@ export function useSortable(list: Ref<HTMLElement | undefined>, enabled: () => b
     sortable = undefined
     if (!element || !active) return
     sortable = Sortable.create(element, {
-      group,
-      handle: group === 'topics' ? '.topic-grip' : '.item-grip',
+      ...options,
       animation: 150,
+      // leere Listen sind sonst kaum zu treffen
+      emptyInsertThreshold: 30,
       // gleiches Verhalten in allen Browsern und auf Touch-Geräten
       forceFallback: true,
       onStart: (event) => {

@@ -91,9 +91,11 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   const agenda = page.getByRole('navigation', { name: 'Tagesordnung' }).getByRole('link')
   await expect(agenda).toHaveText(['Zweites', 'Thema <eins>'])
 
+  // Quelle und Ziel müssen gleichzeitig sichtbar sein
+  await page.setViewportSize({ width: 1280, height: 1800 })
   const task = page.locator('.item', { hasText: `Aufgabe für ${series}` })
   const from = (await task.locator('.item-grip').boundingBox())!
-  const to = (await page.locator('section[aria-label="Zweites"] .items').boundingBox())!
+  const to = (await page.locator('section[aria-label="Zweites"] > .items').boundingBox())!
   await page.mouse.move(from.x + 3, from.y + 3)
   await page.mouse.down()
   await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 20 })
@@ -101,6 +103,30 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await expect(page.locator('section[aria-label="Zweites"]').getByText(`Aufgabe für ${series}`)).toBeVisible()
   await page.reload()
   await expect(page.locator('section[aria-label="Zweites"]').getByText(`Aufgabe für ${series}`)).toBeVisible()
+
+  // Unterpunkt und Dokumentlinks
+  await page.locator('section[aria-label="Zweites"]').getByRole('button', { name: '+ Unterpunkt' }).click()
+  await page.getByLabel('Neuer Unterpunkt').fill('Teil A')
+  await page.getByRole('button', { name: 'Unterpunkt speichern' }).click()
+  await expect(agenda).toHaveText(['Zweites', 'Teil A', 'Thema <eins>'])
+  await expect(page.getByRole('heading', { name: '1.1 Teil A' })).toBeVisible()
+  const part = page.locator('section[aria-label="Teil A"]')
+  await part.getByRole('button', { name: '+ Dokument verlinken' }).click()
+  await part.getByLabel('Adresse oder UNC-Pfad').fill('javascript:alert(1)')
+  await expect(part.getByRole('alert')).toContainText('Erlaubt sind')
+  await part.getByLabel('Adresse oder UNC-Pfad').fill('https://example.org/vorlage')
+  await part.getByRole('button', { name: 'Link speichern' }).click()
+  await expect(part.getByRole('link', { name: 'https://example.org/vorlage' })).toHaveAttribute('rel', 'noopener noreferrer')
+  await part.getByRole('button', { name: '+ Dokument verlinken' }).click()
+  await part.getByLabel('Adresse oder UNC-Pfad').fill('\\\\server\\freigabe\\plan.pdf')
+  await part.getByRole('button', { name: 'Link speichern' }).click()
+  await expect(part.getByRole('button', { name: 'Pfad kopieren' })).toBeVisible()
+  // Unterpunkt unter das andere Thema und wieder zurück
+  const zweites = await page.locator('section[aria-label="Zweites"]').getAttribute('data-id')
+  await page.getByRole('combobox', { name: 'Einordnen: Teil A' }).selectOption({ label: 'unter 2. Thema <eins>' })
+  await expect(page.getByRole('heading', { name: '2.1 Teil A' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Einordnen: Teil A' }).selectOption(zweites!)
+  await expect(page.getByRole('heading', { name: '1.1 Teil A' })).toBeVisible()
 
   // Sprungmarke
   await agenda.filter({ hasText: 'Thema <eins>' }).click()
@@ -172,6 +198,17 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
 
   // Eingeladene lesen nur; mit der Rolle Moderation darf ohne Neuladen bearbeitet werden
   await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toHaveCount(0)
+  // Protokollführung darf den Inhalt bearbeiten, aber nicht abschließen
+  await a.getByRole('button', { name: 'Protokollführung: E2E Zwei' }).click()
+  await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toBeVisible()
+  await expect(b.getByRole('button', { name: 'Protokoll abschließen' })).toHaveCount(0)
+  await expect(b.getByRole('combobox', { name: /^Rolle:/ })).toHaveCount(0)
+  await b.getByLabel('Neues Thema').fill('Von der Protokollführung')
+  await b.getByRole('button', { name: '+ Thema hinzufügen' }).click()
+  await expect(a.getByRole('heading', { name: /Von der Protokollführung/ })).toBeVisible()
+  await a.getByRole('button', { name: 'Protokollführung: E2E Zwei' }).click()
+  await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toHaveCount(0)
+
   await a.getByRole('combobox', { name: 'Rolle: E2E Zwei' }).selectOption('moderator')
   await expect(b.getByRole('button', { name: '+ Thema hinzufügen' })).toBeVisible()
   // die einzige Moderation kann sich nicht selbst herabstufen
@@ -187,7 +224,7 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
   await a.getByLabel('Neues Thema').fill('Live')
   await a.getByRole('button', { name: '+ Thema hinzufügen' }).click()
   await expect(b.getByRole('heading', { name: /Live/ })).toBeVisible()
-  await a.getByRole('button', { name: '+ Information' }).click()
+  await a.locator('section[aria-label="Live"]').getByRole('button', { name: '+ Information' }).click()
   await a.getByLabel('Neue Information').fill('Erster Stand')
   await a.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(b.getByText('Erster Stand')).toBeVisible()

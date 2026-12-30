@@ -1,7 +1,8 @@
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import { user } from './auth-schema'
-import type { MinuteView } from '../../shared/minutes'
+import type { MinuteView, TopicLink } from '../../shared/minutes'
 
 export * from './auth-schema'
 
@@ -52,6 +53,9 @@ export const participants = pgTable('participants', {
 export const topics = pgTable('topics', {
   id: uuid().primaryKey().defaultRandom(),
   seriesId: uuid('series_id').notNull().references(() => meetingSeries.id, { onDelete: 'cascade' }),
+  // höchstens eine Ebene: Unterpunkte haben selbst keine
+  parentId: uuid('parent_id').references((): AnyPgColumn => topics.id, { onDelete: 'set null' }),
+  links: jsonb().$type<TopicLink[]>().notNull().default([]),
   title: text().notNull(),
   note: text().notNull().default(''),
   isOpen: boolean('is_open').notNull().default(true),

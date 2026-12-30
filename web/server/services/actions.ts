@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, isNull, max } from 'drizzle-orm'
 import { z } from 'zod'
 import { items, meetingSeries, minutes, participants, seriesMembers, topics } from '../db/schema'
 import { notFound, requireRole, type Db, type Tx } from './access'
+import { linkKind } from '../../shared/links'
 import { publish } from '../utils/bus'
 import { draftView } from './view'
 
@@ -15,7 +17,10 @@ export const actionSchema = z.discriminatedUnion('type', [
     base: z.object({ note: z.string(), startTime: z.string(), endTime: z.string(), guests: z.string() }).partial().optional() }),
   z.object({ type: z.literal('setSeriesNote'), note: z.string().max(5000), base: z.string().optional() }),
   z.object({ type: z.literal('setParticipant'), userId: z.string(), present: z.boolean().optional(), keeper: z.boolean().optional() }),
-  z.object({ type: z.literal('addTopic'), title: text(200) }),
+  z.object({ type: z.literal('addTopic'), title: text(200), parentId: z.uuid().optional() }),
+  z.object({ type: z.literal('moveTopic'), topicId: z.uuid(), parentId: z.uuid().nullable(), topicIds: z.array(z.uuid()).max(500) }),
+  z.object({ type: z.literal('addLink'), topicId: z.uuid(), label: z.string().trim().max(200), target: z.string().trim().max(2000).refine(v => linkKind(v) !== null) }),
+  z.object({ type: z.literal('removeLink'), topicId: z.uuid(), linkId: z.uuid() }),
   z.object({ type: z.literal('updateTopic'), topicId: z.uuid(), title: text(200).optional(), isOpen: z.boolean().optional(), note: z.string().max(5000).optional(),
     base: z.object({ note: z.string() }).partial().optional() }),
   z.object({ type: z.literal('deleteTopic'), topicId: z.uuid() }),
@@ -59,12 +64,32 @@ async function checkAssignee(tx: Tx, seriesId: string, userId: string | null) {
   if (userId) await requireRole(tx, seriesId, userId)
 }
 
+// Unterpunkte hängen nur an Themen der obersten Ebene derselben Serie
+async function parentOf(tx: Tx, seriesId: string, parentId: string) {
+  const parent = await topicOf(tx, seriesId, parentId)
+  if (parent.parentId) throw conflict('Unterpunkte können keine eigenen Unterpunkte haben')
+}
+
+// Außer der Moderation darf die Protokollführung den Inhalt ihres Termins bearbeiten.
+// Abschließen, Löschen, Protokollführung vergeben und Angaben zur Serie bleiben bei der Moderation.
+async function checkMayEdit(tx: Tx, minute: typeof minutes.$inferSelect, userId: string, action: Action) {
+  const role = await requireRole(tx, minute.seriesId, userId)
+  if (role === 'moderator') return
+  const [own] = await tx.select({ keeper: participants.keeper }).from(participants)
+    .where(and(eq(participants.minuteId, minute.id), eq(participants.userId, userId)))
+  const moderatorOnly = ['finalize', 'reopen', 'delete', 'setSeriesNote'].includes(action.type)
+    || (action.type === 'setParticipant' && action.keeper !== undefined)
+  if (role === 'informed' || !own?.keeper || moderatorOnly) {
+    throw createError({ statusCode: 403, statusMessage: 'Nur für die Moderation' })
+  }
+}
+
 export async function applyAction(db: Db, minuteId: string, userId: string, action: Action): Promise<void> {
   await db.transaction(async (tx) => {
     // Die Zeilensperre serialisiert Änderungen mit dem Abschluss des Protokolls
     const [minute] = await tx.select().from(minutes).where(eq(minutes.id, minuteId)).for('update')
     if (!minute) throw notFound()
-    await requireRole(tx, minute.seriesId, userId, 'moderator')
+    await checkMayEdit(tx, minute, userId, action)
     // wird nur zugestellt, wenn die Änderung durchgeht
     await publish(tx, { kind: 'changed', seriesId: minute.seriesId })
 
@@ -104,8 +129,37 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         break
       }
       case 'addTopic': {
+        if (action.parentId) await parentOf(tx, minute.seriesId, action.parentId)
         const [last] = await tx.select({ sort: max(topics.sort) }).from(topics).where(eq(topics.seriesId, minute.seriesId))
-        await tx.insert(topics).values({ seriesId: minute.seriesId, title: action.title, createdInMinute: minute.id, sort: (last?.sort ?? 0) + 1 })
+        await tx.insert(topics).values({ seriesId: minute.seriesId, parentId: action.parentId, title: action.title, createdInMinute: minute.id, sort: (last?.sort ?? 0) + 1 })
+        break
+      }
+      case 'moveTopic': {
+        const topic = await topicOf(tx, minute.seriesId, action.topicId)
+        if (action.parentId) {
+          if (action.parentId === topic.id) throw conflict('Ein Thema kann nicht unter sich selbst stehen')
+          await parentOf(tx, minute.seriesId, action.parentId)
+          const [child] = await tx.select({ id: topics.id }).from(topics).where(eq(topics.parentId, topic.id)).limit(1)
+          if (child) throw conflict('Ein Thema mit Unterpunkten kann nicht selbst Unterpunkt werden')
+        }
+        await tx.update(topics).set({ parentId: action.parentId }).where(eq(topics.id, topic.id))
+        const own = await tx.select({ id: topics.id }).from(topics)
+          .where(and(eq(topics.seriesId, minute.seriesId), inArray(topics.id, action.topicIds)))
+        for (const [sort, id] of action.topicIds.filter(id => own.some(t => t.id === id)).entries()) {
+          await tx.update(topics).set({ sort: sort + 1 }).where(eq(topics.id, id))
+        }
+        break
+      }
+      case 'addLink': {
+        const topic = await topicOf(tx, minute.seriesId, action.topicId)
+        if (topic.links.length >= 50) throw conflict('Mehr als 50 Links je Thema sind nicht möglich')
+        const { label, target } = action
+        await tx.update(topics).set({ links: [...topic.links, { id: randomUUID(), label, target }] }).where(eq(topics.id, topic.id))
+        break
+      }
+      case 'removeLink': {
+        const topic = await topicOf(tx, minute.seriesId, action.topicId)
+        await tx.update(topics).set({ links: topic.links.filter(link => link.id !== action.linkId) }).where(eq(topics.id, topic.id))
         break
       }
       case 'updateTopic': {
@@ -120,6 +174,8 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
       case 'deleteTopic': {
         const topic = await topicOf(tx, minute.seriesId, action.topicId)
         if (topic.createdInMinute !== minute.id) throw conflict('Ältere Themen werden als erledigt markiert, nicht gelöscht')
+        const [child] = await tx.select({ id: topics.id }).from(topics).where(eq(topics.parentId, topic.id)).limit(1)
+        if (child) throw conflict('Erst die Unterpunkte löschen oder verschieben')
         await tx.delete(topics).where(eq(topics.id, topic.id))
         break
       }

@@ -31,3 +31,12 @@ describe('Schreibweisen', () => {
     expect(timeRange('09:00', '10:30')).toBe('09:00 bis 10:30 Uhr')
   })
 })
+
+describe('Unterpunkte', () => {
+  const topic = (id: string, parentId: string | null, isOpen: boolean) => ({ id, parentId, title: id, isOpen, createdInMinute: 'alt' })
+
+  it('folgen ihrem Thema und halten es sichtbar', () => {
+    const agenda = buildAgenda('neu', [topic('a1', 'a', true), topic('a', null, false), topic('b', null, true), topic('b1', 'b', false)], [])
+    expect(agenda.map(t => t.id)).toEqual(['a', 'a1', 'b'])
+  })
+})

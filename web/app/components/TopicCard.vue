@@ -2,58 +2,107 @@
 import type { Person, TopicView } from '#shared/minutes'
 import type { Action } from '~~/server/services/actions'
 
-const props = defineProps<{ topic: TopicView, number: number, topics: TopicView[], members: Person[], editable: boolean }>()
-const emit = defineEmits<{ action: [action: Action], shift: [step: -1 | 1] }>()
-const list = ref<HTMLElement>()
-const run = useRun()
+export type NumberedTopic = TopicView & { number: string, children: NumberedTopic[] }
 
-const itemIds = (topic: TopicView) => topic.items.map(i => i.id)
+const props = defineProps<{
+  topic: NumberedTopic
+  // Geschwister und alle Themen, für Reihenfolge und Auswahllisten
+  siblings: NumberedTopic[]
+  roots: NumberedTopic[]
+  all: { id: string, title: string }[]
+  members: Person[]
+  editable: boolean
+}>()
+const emit = defineEmits<{ action: [action: Action] }>()
+const run = useRun()
+const isSub = computed(() => Boolean(props.topic.parentId))
+const index = computed(() => props.siblings.findIndex(t => t.id === props.topic.id))
+const list = ref<HTMLElement>()
+const subList = ref<HTMLElement>()
+
+const itemIds = (topicId: string) => props.roots.flatMap(t => [t, ...t.children]).find(t => t.id === topicId)?.items.map(i => i.id)
 
 // Ziehen mit Maus oder Finger, auch in ein anderes Thema
-useSortable(list, () => props.editable, 'items', ({ id, from, to, index }) => {
-  const target = props.topics.find(t => t.id === to)
+useSortable(list, () => props.editable, { group: 'items', handle: '.item-grip' }, ({ id, from, to, index }) => {
+  const target = itemIds(to)
   if (!target) return
-  const ids = itemIds(target).filter(other => other !== id)
+  const ids = target.filter(other => other !== id)
   ids.splice(index, 0, id)
-  if (from === to && ids.join() === itemIds(target).join()) return
+  if (from === to && ids.join() === target.join()) return
   emit('action', { type: 'moveItem', itemId: id, topicId: to, itemIds: ids })
 })
 
-// Alternative ohne Maus: Pfeile und „Thema“ im Bearbeiten-Formular
+// Unterpunkte lassen sich auch unter ein anderes Thema ziehen
+useSortable(subList, () => props.editable, { group: 'subtopics', handle: '.sub-grip' }, ({ id, from, to, index }) => {
+  const target = props.roots.find(t => t.id === to)
+  if (!target) return
+  const current = target.children.map(t => t.id)
+  const ids = current.filter(other => other !== id)
+  ids.splice(index, 0, id)
+  if (from === to && ids.join() === current.join()) return
+  emit('action', { type: 'moveTopic', topicId: id, parentId: to, topicIds: ids })
+})
+
+// Alternativen ohne Maus: Pfeile und Auswahllisten
 function shiftItem(id: string, step: -1 | 1) {
-  const ids = itemIds(props.topic)
+  const ids = itemIds(props.topic.id)!
   const from = ids.indexOf(id)
   ids.splice(from, 1)
   ids.splice(from + step, 0, id)
   emit('action', { type: 'moveItem', itemId: id, topicId: props.topic.id, itemIds: ids })
 }
 
-function moveTo(id: string, topicId: string) {
-  const target = props.topics.find(t => t.id === topicId)!
-  emit('action', { type: 'moveItem', itemId: id, topicId, itemIds: [...itemIds(target), id] })
+function shift(step: -1 | 1) {
+  const ids = props.siblings.map(t => t.id)
+  ids.splice(index.value, 1)
+  ids.splice(index.value + step, 0, props.topic.id)
+  emit('action', { type: 'sortTopics', topicIds: ids })
 }
+
+function moveTo(id: string, topicId: string) {
+  emit('action', { type: 'moveItem', itemId: id, topicId, itemIds: [...itemIds(topicId)!, id] })
+}
+
+function reparent(event: Event) {
+  const select = event.target as HTMLSelectElement
+  const parentId = select.value || null
+  select.value = props.topic.parentId ?? ''
+  const target = parentId ? props.roots.find(t => t.id === parentId)!.children : props.roots
+  emit('action', { type: 'moveTopic', topicId: props.topic.id, parentId, topicIds: [...target.map(t => t.id), props.topic.id] })
+}
+
 const kind = ref<'info' | 'task' | null>(null)
 const draft = reactive({ text: '', assigneeId: '', due: '' })
+const subTitle = ref<string | null>(null)
 
 function add() {
   emit('action', { type: 'addItem', topicId: props.topic.id, kind: kind.value!, text: draft.text, assigneeId: draft.assigneeId || null, due: draft.due || null })
   Object.assign(draft, { text: '', assigneeId: '', due: '' })
   kind.value = null
 }
+
+async function addSub() {
+  const result = await run({ type: 'addTopic', title: subTitle.value!, parentId: props.topic.id })
+  if (result === 'ok') subTitle.value = null
+}
 </script>
 
 <template>
-  <section :id="`thema-${topic.id}`" class="card topic" :data-id="topic.id" :aria-label="topic.title">
+  <section :id="`thema-${topic.id}`" class="topic" :class="isSub ? 'subtopic' : 'card'" :data-id="topic.id" :aria-label="topic.title">
     <div class="row head">
-      <h2>
-        <span v-if="editable" class="grip topic-grip noprint" title="Thema ziehen" aria-hidden="true">⠿</span>
-        {{ number }}. {{ topic.title }} <span v-if="topic.isNew" class="chip accent">neu</span>
-      </h2>
+      <component :is="isSub ? 'h3' : 'h2'">
+        <span v-if="editable" class="grip noprint" :class="isSub ? 'sub-grip' : 'topic-grip'" title="Thema ziehen" aria-hidden="true">⠿</span>
+        {{ topic.number }} {{ topic.title }} <span v-if="topic.isNew" class="chip accent">neu</span>
+      </component>
       <span v-if="editable" class="actions noprint">
-        <button type="button" class="icon" :disabled="number === 1" :aria-label="`Thema nach oben: ${topic.title}`" @click="emit('shift', -1)">↑</button>
-        <button type="button" class="icon" :disabled="number === topics.length" :aria-label="`Thema nach unten: ${topic.title}`" @click="emit('shift', 1)">↓</button>
+        <button type="button" class="icon" :disabled="index === 0" :aria-label="`Thema nach oben: ${topic.title}`" @click="shift(-1)">↑</button>
+        <button type="button" class="icon" :disabled="index === siblings.length - 1" :aria-label="`Thema nach unten: ${topic.title}`" @click="shift(1)">↓</button>
+        <select v-if="!topic.children.length && roots.length > (isSub ? 0 : 1)" class="role" :value="topic.parentId ?? ''" :aria-label="`Einordnen: ${topic.title}`" @change="reparent">
+          <option value="">eigener TOP</option>
+          <option v-for="r in roots.filter(r => r.id !== topic.id)" :key="r.id" :value="r.id">unter {{ r.number }} {{ r.title }}</option>
+        </select>
         <label class="check"><input type="checkbox" :checked="!topic.isOpen" @change="emit('action', { type: 'updateTopic', topicId: topic.id, isOpen: !topic.isOpen })"> Thema erledigt</label>
-        <button v-if="topic.isNew" type="button" class="link" @click="emit('action', { type: 'deleteTopic', topicId: topic.id })">Thema löschen</button>
+        <button v-if="topic.isNew && !topic.children.length" type="button" class="link" @click="emit('action', { type: 'deleteTopic', topicId: topic.id })">Thema löschen</button>
       </span>
       <span v-else-if="!topic.isOpen" class="chip">erledigt</span>
     </div>
@@ -63,10 +112,11 @@ function add() {
         :save="(note, base) => run({ type: 'updateTopic', topicId: topic.id, note, base: { note: base } })"
       />
     </div>
+    <TopicLinks :topic-id="topic.id" :links="topic.links ?? []" :editable="editable" />
     <div ref="list" class="items" :data-id="topic.id">
       <ItemRow
         v-for="(item, i) in topic.items" :key="item.id" :item="item" :members="members" :editable="editable"
-        :topics="topics" :topic-id="topic.id" :first="i === 0" :last="i === topic.items.length - 1"
+        :topics="all" :topic-id="topic.id" :first="i === 0" :last="i === topic.items.length - 1"
         @remove="emit('action', { type: 'deleteItem', itemId: item.id })"
         @shift="step => shiftItem(item.id, step)"
         @move="topicId => moveTo(item.id, topicId)"
@@ -86,11 +136,23 @@ function add() {
         </template>
         <span class="actions"><button class="primary">Hinzufügen</button><button type="button" @click="kind = null">Abbrechen</button></span>
       </form>
+      <form v-else-if="subTitle !== null" class="actions add" @submit.prevent="addSub">
+        <label>Neuer Unterpunkt <input v-model="subTitle" required maxlength="200"></label>
+        <button class="primary">Unterpunkt speichern</button>
+        <button type="button" @click="subTitle = null">Abbrechen</button>
+      </form>
       <div v-else class="actions add">
         <button type="button" @click="kind = 'info'">+ Information</button>
         <button type="button" @click="kind = 'task'">+ Aufgabe</button>
-        <a href="#tagesordnung" class="up">↑ Tagesordnung</a>
+        <button v-if="!isSub" type="button" @click="subTitle = ''">+ Unterpunkt</button>
+        <a v-if="!isSub" href="#tagesordnung" class="up">↑ Tagesordnung</a>
       </div>
     </template>
+    <div v-if="!isSub && (topic.children.length || editable)" ref="subList" class="subtopics" :data-id="topic.id">
+      <TopicCard
+        v-for="child in topic.children" :key="child.id" :topic="child" :siblings="topic.children" :roots="roots" :all="all"
+        :members="members" :editable="editable" @action="action => emit('action', action)"
+      />
+    </div>
   </section>
 </template>

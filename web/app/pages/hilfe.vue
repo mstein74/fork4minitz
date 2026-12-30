@@ -15,8 +15,14 @@
     <p>Oben im Protokoll steht die Tagesordnung. Ein Klick springt zum Thema.</p>
     <p>Die Moderation kann Themen, Informationen und Aufgaben am Griff ⠿ mit Maus oder Finger ziehen, Einträge auch in ein anderes Thema. Ohne Maus gehen die Pfeile ↑ ↓, und beim Bearbeiten lässt sich das Thema wechseln. Die Reihenfolge gilt auch für die folgenden Protokolle.</p>
 
+    <h2>Unterpunkte</h2>
+    <p>Mit „+ Unterpunkt“ gliederst du ein Thema, etwa „1. Bericht aus Abteilung A“ mit 1.1 und 1.2. Es gibt eine Ebene. Über die Auswahl neben dem Titel wird aus einem Thema ein Unterpunkt und umgekehrt.</p>
+
+    <h2>Dokumente verlinken</h2>
+    <p>Jedes Thema und jeder Unterpunkt kann Links haben: Webadressen (http, https) und UNC-Pfade. UNC-Pfade öffnet der Browser nicht direkt, „Pfad kopieren“ legt ihn in die Zwischenablage. Links bleiben am Thema und erscheinen auch in späteren Protokollen.</p>
+
     <h2>Gemeinsam bearbeiten</h2>
-    <p>Alle mit der Rolle Moderation können gleichzeitig am selben Entwurf arbeiten. Gespeichertes erscheint bei allen sofort, und unter der Überschrift steht, wer das Protokoll noch offen hat.</p>
+    <p>Moderation und Protokollführung können gleichzeitig am selben Entwurf arbeiten. Gespeichertes erscheint bei allen sofort, und unter der Überschrift steht, wer das Protokoll noch offen hat.</p>
     <p>Eine begonnene Eingabe wird dabei nicht überschrieben. Hat jemand anderes dasselbe Feld inzwischen gespeichert, siehst du dessen Stand unter deiner Eingabe. Du kannst abbrechen, deinen Text anpassen oder mit erneutem „Speichern“ überschreiben.</p>
     <p>Sichtbar wird eine Eingabe erst mit „Speichern“, nicht schon beim Tippen.</p>
 
@@ -50,7 +56,7 @@
         <tr><td>Informiert</td><td>nur abgeschlossene Protokolle lesen</td></tr>
       </tbody>
     </table>
-    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto. Die Rolle kann die Moderation jederzeit ändern, auf der Seite der Serie oder im Entwurf unter „Teilnehmende“. Sie gilt für die ganze Serie. Die Protokollführung allein gibt noch kein Recht zum Bearbeiten.</p>
+    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto. Die Rolle kann die Moderation jederzeit ändern, auf der Seite der Serie oder im Entwurf unter „Teilnehmende“. Sie gilt für die ganze Serie. Wer für einen Termin die Protokollführung hat, darf den Inhalt dieses Protokolls bearbeiten, auch als „Eingeladen“. Abschließen, Löschen, die Protokollführung vergeben, Rollen und die Erläuterung zur Serie bleiben bei der Moderation.</p>
     <p>Unter „Teilnehmende“ stehen im Entwurf alle Mitglieder außer „Informiert“, auch nachträglich hinzugefügte. Abgeschlossene Protokolle bleiben unverändert.</p>
     <p>Personen ohne Konto trägst du unter „Gäste“ ein, einen Namen je Zeile. Gäste gelten nur für dieses Protokoll und bekommen keine Aufgaben zugewiesen.</p>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Action } from '~~/server/services/actions'
 import type { Role } from '#shared/minutes'
+import type { NumberedTopic } from '~/components/TopicCard.vue'
 import type { SaveResult } from '~/composables/useEditor'
 
 const route = useRoute()
@@ -37,6 +38,7 @@ guests.open()
 const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende' }
 
 const editable = computed(() => Boolean(data.value?.canEdit && !data.value.finalized))
+const moderating = computed(() => editable.value && Boolean(data.value?.canModerate))
 
 async function run(action: Action): Promise<SaveResult> {
   message.value = ''
@@ -93,14 +95,24 @@ function confirmRun(question: string, action: Action) {
 const printPage = () => window.print()
 
 const topicList = ref<HTMLElement>()
-const topicIds = () => data.value!.view.topics.map(t => t.id)
 
-function sortTopic(id: string, index: number) {
-  const ids = topicIds().filter(other => other !== id)
+// Themen der obersten Ebene mit ihren Unterpunkten, nummeriert als 1. und 1.1
+const tree = computed<NumberedTopic[]>(() => {
+  const topics = data.value!.view.topics
+  return topics.filter(t => !t.parentId).map((topic, i) => ({
+    ...topic,
+    number: `${i + 1}.`,
+    children: topics.filter(t => t.parentId === topic.id).map((child, j) => ({ ...child, number: `${i + 1}.${j + 1}`, children: [] })),
+  }))
+})
+const all = computed(() => tree.value.flatMap(t => [t, ...t.children]).map(t => ({ id: t.id, title: `${t.number} ${t.title}` })))
+
+useSortable(topicList, () => editable.value, { group: 'topics', handle: '.topic-grip' }, ({ id, index }) => {
+  const current = tree.value.map(t => t.id)
+  const ids = current.filter(other => other !== id)
   ids.splice(index, 0, id)
-  if (ids.join() !== topicIds().join()) run({ type: 'sortTopics', topicIds: ids })
-}
-useSortable(topicList, () => editable.value, 'topics', ({ id, index }) => sortTopic(id, index))
+  if (ids.join() !== current.join()) run({ type: 'sortTopics', topicIds: ids })
+})
 
 const count = (items: { kind: string }[], kind: string) => items.filter(i => i.kind === kind).length
 </script>
@@ -116,8 +128,8 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
       </div>
       <span class="actions noprint">
         <button type="button" @click="printPage">Druckansicht</button>
-        <button v-if="editable" type="button" class="primary" @click="confirmRun('Protokoll abschließen?', { type: 'finalize' })">Protokoll abschließen</button>
-        <button v-if="editable" type="button" @click="confirmRun('Entwurf mit allen neuen Einträgen löschen?', { type: 'delete' })">Entwurf löschen</button>
+        <button v-if="moderating" type="button" class="primary" @click="confirmRun('Protokoll abschließen?', { type: 'finalize' })">Protokoll abschließen</button>
+        <button v-if="moderating" type="button" @click="confirmRun('Entwurf mit allen neuen Einträgen löschen?', { type: 'delete' })">Entwurf löschen</button>
         <button v-if="data.canReopen" type="button" @click="run({ type: 'reopen' })">Wieder öffnen</button>
       </span>
     </div>
@@ -129,18 +141,27 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         <nav v-if="data.view.topics.length" id="tagesordnung" class="card agenda" aria-labelledby="agenda-title">
           <h2 id="agenda-title">Tagesordnung</h2>
           <ol>
-            <li v-for="topic in data.view.topics" :key="topic.id">
-              <a :href="`#thema-${topic.id}`">{{ topic.title }}</a>
+            <li v-for="topic in tree" :key="topic.id">
+              <span class="number">{{ topic.number }}</span> <a :href="`#thema-${topic.id}`">{{ topic.title }}</a>
               <span class="muted">
                 <template v-if="count(topic.items, 'info')"> · {{ count(topic.items, 'info') }} Info</template>
                 <template v-if="count(topic.items, 'task')"> · {{ count(topic.items, 'task') }} Aufg.</template>
               </span>
+              <ol v-if="topic.children.length">
+                <li v-for="child in topic.children" :key="child.id">
+                  <span class="number">{{ child.number }}</span> <a :href="`#thema-${child.id}`">{{ child.title }}</a>
+                  <span class="muted">
+                    <template v-if="count(child.items, 'info')"> · {{ count(child.items, 'info') }} Info</template>
+                    <template v-if="count(child.items, 'task')"> · {{ count(child.items, 'task') }} Aufg.</template>
+                  </span>
+                </li>
+              </ol>
             </li>
           </ol>
         </nav>
-        <div v-if="data.view.seriesNote || editable" class="card stack" :class="{ noprint: !data.view.seriesNote }">
+        <div v-if="data.view.seriesNote || moderating" class="card stack" :class="{ noprint: !data.view.seriesNote }">
           <Explanation
-            label="Erläuterung zur Serie" :value="data.view.seriesNote ?? ''" :editable="editable" :edit-key="`series-${data.series.id}`"
+            label="Erläuterung zur Serie" :value="data.view.seriesNote ?? ''" :editable="moderating" :edit-key="`series-${data.series.id}`"
             :save="(note, base) => run({ type: 'setSeriesNote', note, base })"
           />
         </div>
@@ -159,8 +180,8 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         <div v-else-if="data.view.note" class="card note"><strong>Gesamtnotiz</strong><p class="text">{{ data.view.note }}</p></div>
         <div ref="topicList" class="topics">
           <TopicCard
-            v-for="(topic, i) in data.view.topics" :key="topic.id" :topic="topic" :number="i + 1" :topics="data.view.topics"
-            :members="data.members" :editable="editable" @action="run" @shift="step => sortTopic(topic.id, i + step)"
+            v-for="topic in tree" :key="topic.id" :topic="topic" :siblings="tree" :roots="tree" :all="all"
+            :members="data.members" :editable="editable" @action="run"
           />
         </div>
         <form v-if="editable" class="card actions" @submit.prevent="addTopic">
@@ -171,16 +192,16 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
       <aside>
         <div class="card">
           <h2>Teilnehmende</h2>
-          <p v-if="editable" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. Die Rolle gilt für die ganze Serie; bearbeiten darf nur die Moderation. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
+          <p v-if="moderating" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. Die Rolle gilt für die ganze Serie; bearbeiten dürfen die Moderation und die Protokollführung des Termins. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
           <div v-for="p in data.view.participants" :key="p.id" class="participant">
             <label class="check">
               <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })">
               <span>{{ p.name }}<span v-if="p.keeper" class="muted"> (Protokollführung)</span></span>
             </label>
-            <button v-if="editable" type="button" class="link noprint" :aria-label="`Protokollführung: ${p.name}`" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })">
+            <button v-if="moderating" type="button" class="link noprint" :aria-label="`Protokollführung: ${p.name}`" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })">
               {{ p.keeper ? 'Führung abgeben' : 'führt Protokoll' }}
             </button>
-            <RoleSelect v-if="editable && roleOf(p.id)" :name="p.name" :role="roleOf(p.id)!" @change="role => setRole(p.id, role)" />
+            <RoleSelect v-if="moderating && roleOf(p.id)" :name="p.name" :role="roleOf(p.id)!" @change="role => setRole(p.id, role)" />
           </div>
           <form v-if="editable" class="stack guests" @submit.prevent="saveGuests">
             <label>Gäste (ein Name je Zeile) <textarea v-model="guests.draft.value.guests" rows="2" maxlength="2000" /></label>
