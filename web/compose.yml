@@ -46,6 +46,7 @@ services:
     environment:
       <<: *pg-env
       NUXT_PUBLIC_APP_NAME: ${APP_NAME:-Protokolle}
+      NUXT_PUBLIC_BROWSER_TITLE: ${BROWSER_TITLE:-}
       THEME_DIR: /theme
     volumes:
       - ${THEME_DIR:-./theme}:/theme:ro
@@ -65,6 +66,21 @@ services:
       <<: *pg-env
       USER_EMAIL: e2e@example.test
       USER_NAME: E2E Test
+      USER_ADMIN: "true"
+      USER_PASSWORD: ${E2E_PASSWORD:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  seed-second:
+    <<: *hardening
+    profiles: [test]
+    image: ${APP_IMAGE:-protokolle-web:dev}
+    pull_policy: never
+    command: ["user.mjs"]
+    environment:
+      <<: *pg-env
+      USER_EMAIL: e2e-zwei@example.test
+      USER_NAME: E2E Zwei
       USER_PASSWORD: ${E2E_PASSWORD:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -97,6 +113,7 @@ services:
     depends_on:
       web: { condition: service_healthy }
       seed: { condition: service_completed_successfully }
+      seed-second: { condition: service_completed_successfully }
 
 volumes:
   pgdata:

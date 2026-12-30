@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const { public: { appName } } = useRuntimeConfig()
+const { public: { appName, browserTitle } } = useRuntimeConfig()
 const { data: branding } = await useFetch('/api/branding')
-const me = useState<{ name: string } | null>('me')
+const me = useState<{ name: string, admin?: boolean } | null>('me')
 const { $csrfFetch } = useNuxtApp()
-useHead({ title: appName })
+useHead({ title: browserTitle || appName })
 
 async function logout() {
   await $csrfFetch('/api/auth/sign-out', { method: 'POST', body: {} })
@@ -18,12 +18,15 @@ async function logout() {
     <span class="title">{{ appName }}</span>
     <span v-if="me" class="user">
       <NuxtLink to="/konto">{{ me.name }}</NuxtLink>
-      <button type="button" class="link" @click="logout">Abmelden</button>
+      <IconButton icon="boxArrowRight" label="Abmelden" @click="logout" />
     </span>
   </header>
   <nav class="bar" aria-label="Hauptmenü">
     <NuxtLink v-if="me" to="/">Start</NuxtLink>
+    <NuxtLink v-if="me" to="/aufgaben">Meine Aufgaben</NuxtLink>
     <NuxtLink v-if="me" to="/hilfe">Hilfe</NuxtLink>
+    <NuxtLink v-if="me?.admin" to="/admin">Administration</NuxtLink>
   </nav>
   <NuxtPage />
+  <Toaster />
 </template>

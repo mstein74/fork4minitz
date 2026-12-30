@@ -25,6 +25,10 @@ services:
     network_mode: host
     environment: *pg-host
 
+  seed-second:
+    network_mode: host
+    environment: *pg-host
+
   web:
     network_mode: host
     ports: !reset []

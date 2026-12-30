@@ -4,13 +4,13 @@ const newPassword = ref('')
 const repeatPassword = ref('')
 const show = ref(false)
 const type = computed(() => show.value ? 'text' : 'password')
-const message = ref('')
+const toast = useToast()
 const { $csrfFetch } = useNuxtApp()
 
 async function change() {
-  message.value = ''
+  toast.clear()
   if (newPassword.value !== repeatPassword.value) {
-    message.value = 'Die beiden neuen Passwörter stimmen nicht überein.'
+    toast.show('Die beiden neuen Passwörter stimmen nicht überein.')
     return
   }
   try {
@@ -20,10 +20,10 @@ async function change() {
     })
     currentPassword.value = newPassword.value = repeatPassword.value = ''
     show.value = false
-    message.value = 'Passwort geändert.'
+    toast.show('Passwort geändert.', 'ok')
   }
   catch {
-    message.value = 'Das aktuelle Passwort stimmt nicht oder das neue ist zu kurz.'
+    toast.show('Das aktuelle Passwort stimmt nicht oder das neue ist zu kurz.')
   }
 }
 </script>
@@ -36,8 +36,7 @@ async function change() {
       <label>Neues Passwort (mindestens 12 Zeichen) <input v-model="newPassword" :type="type" autocomplete="new-password" minlength="12" required></label>
       <label>Neues Passwort wiederholen <input v-model="repeatPassword" :type="type" autocomplete="new-password" minlength="12" required></label>
       <label class="check"><input v-model="show" type="checkbox"> Passwörter anzeigen</label>
-      <p v-if="message" role="status">{{ message }}</p>
-      <button class="primary">Speichern</button>
+      <IconButton icon="check" label="Speichern" type="submit" class="primary boxed" />
     </form>
   </main>
 </template>

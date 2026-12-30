@@ -3,12 +3,13 @@ import { z } from 'zod'
 import { seriesMembers, user as users } from '../../../db/schema'
 import { parseId, requireRole } from '../../../services/access'
 import { requireUser } from '../../../utils/auth'
+import { publish } from '../../../utils/bus'
 import { useDb } from '../../../utils/db'
 
-// Fügt ein Konto hinzu, ändert die Rolle oder entfernt es (role: null)
+// Fügt ein Konto per E-Mail hinzu; ein Mitglied (userId) bekommt eine andere Rolle oder wird entfernt (role: null)
 const body = z.union([
   z.object({ email: z.email(), role: z.enum(['moderator', 'invited', 'informed']) }),
-  z.object({ userId: z.string(), role: z.null() }),
+  z.object({ userId: z.string(), role: z.enum(['moderator', 'invited', 'informed']).nullable() }),
 ])
 
 export default defineEventHandler(async (event) => {
@@ -17,8 +18,11 @@ export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, body.parse)
   await useDb().transaction(async (tx) => {
     await requireRole(tx, seriesId, user.id, 'moderator')
+    await publish(tx, { kind: 'changed', seriesId })
     let userId: string
-    if (input.role === null) {
+    if ('userId' in input) {
+      // nur bestehende Mitglieder, neue kommen ausschließlich über die E-Mail-Adresse dazu
+      await requireRole(tx, seriesId, input.userId)
       userId = input.userId
     }
     else {

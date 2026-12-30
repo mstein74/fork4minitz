@@ -1,3 +1,14 @@
+<script setup lang="ts">
+const legend: [IconName, string][] = [
+  ['info', 'Information hinzufügen'], ['task', 'Aufgabe hinzufügen'], ['subtopic', 'Unterpunkt hinzufügen'],
+  ['plus', 'Thema oder Serie anlegen'], ['note', 'Erläuterung hinzufügen'], ['link', 'Dokument verlinken'], ['tag', 'Tag hinzufügen'],
+  ['pencil', 'Bearbeiten'], ['check', 'Speichern'], ['close', 'Abbrechen oder schließen'], ['trash', 'Löschen'],
+  ['arrowUp', 'Nach oben'], ['arrowDown', 'Nach unten'], ['clipboard', 'Pfad kopieren'],
+  ['personCheck', 'Protokollführung vergeben'], ['personDash', 'Protokollführung abgeben'],
+  ['printer', 'Druckansicht'], ['lock', 'Protokoll abschließen'], ['unlock', 'Wieder öffnen'],
+]
+</script>
+
 <template>
   <main class="help">
     <h1>Hilfe</h1>
@@ -10,6 +21,32 @@
       <li>Themen, Informationen und Aufgaben erfassen.</li>
       <li>„Protokoll abschließen“. Danach ist es nicht mehr änderbar.</li>
     </ol>
+
+    <h2>Tagesordnung und Reihenfolge</h2>
+    <p>Oben im Protokoll steht die Tagesordnung. Ein Klick springt zum Thema.</p>
+    <p>Die Moderation kann Themen, Informationen und Aufgaben am Griff ⠿ mit Maus oder Finger ziehen, Einträge auch in ein anderes Thema. Ohne Maus gehen die Pfeile ↑ ↓, und beim Bearbeiten lässt sich das Thema wechseln. Die Reihenfolge gilt auch für die folgenden Protokolle.</p>
+
+    <h2>Unterpunkte</h2>
+    <p>Mit „+ Unterpunkt“ gliederst du ein Thema, etwa „1. Bericht aus Abteilung A“ mit 1.1 und 1.2. Es gibt eine Ebene. Über die Auswahl neben dem Titel wird aus einem Thema ein Unterpunkt und umgekehrt.</p>
+
+    <h2>Dokumente verlinken</h2>
+    <p>Jedes Thema und jeder Unterpunkt kann Links haben: Webadressen (http, https), UNC-Pfade und Pfade auf freigegebenen Laufwerken. UNC- und Laufwerkspfade öffnet der Browser nicht direkt, „Pfad kopieren“ legt sie in die Zwischenablage. Links bleiben am Thema und erscheinen auch in späteren Protokollen.</p>
+    <p>Den Pfad kopierst du im Explorer mit „Als Pfad kopieren“ und fügst ihn ein. Ein Auswahlfenster von Windows kann die Seite dafür nicht nutzen, weil Browser den vollständigen Pfad nicht herausgeben.</p>
+    <p>Welche Laufwerke und Dateitypen erlaubt sind, legt der Serientyp fest (Menü „Administration“). Die Moderation wählt den Typ auf der Seite der Serie. C: und Z: sind immer gesperrt. Die Prüfung der Dateitypen gilt für UNC- und Laufwerkspfade, nicht für Webadressen.</p>
+
+    <h2>Tags</h2>
+    <p>Themen, Unterpunkte, Informationen und Aufgaben lassen sich mit „+ Tag“ verschlagworten. Ein Klick auf ein Tag über den Themen filtert das Protokoll. Tags bleiben am Eintrag, auch in späteren Protokollen.</p>
+
+    <h2>Symbole</h2>
+    <p>Jedes Symbol erklärt sich, wenn du mit der Maus darauf zeigst.</p>
+    <ul class="legend">
+      <li v-for="[name, text] in legend" :key="name"><Icon :name="name" /> {{ text }}</li>
+    </ul>
+
+    <h2>Gemeinsam bearbeiten</h2>
+    <p>Moderation und Protokollführung können gleichzeitig am selben Entwurf arbeiten. Gespeichertes erscheint bei allen sofort, und unter der Überschrift steht, wer das Protokoll noch offen hat.</p>
+    <p>Eine begonnene Eingabe wird dabei nicht überschrieben. Hat jemand anderes dasselbe Feld inzwischen gespeichert, siehst du dessen Stand unter deiner Eingabe. Du kannst abbrechen, deinen Text anpassen oder mit erneutem „Speichern“ überschreiben.</p>
+    <p>Sichtbar wird eine Eingabe erst mit „Speichern“, nicht schon beim Tippen.</p>
 
     <h2>Was wird wohin übernommen?</h2>
     <table>
@@ -41,12 +78,13 @@
         <tr><td>Informiert</td><td>nur abgeschlossene Protokolle lesen</td></tr>
       </tbody>
     </table>
-    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto.</p>
+    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto. Die Rolle kann die Moderation jederzeit ändern, auf der Seite der Serie oder im Entwurf unter „Teilnehmende“. Sie gilt für die ganze Serie. Wer für einen Termin die Protokollführung hat, darf den Inhalt dieses Protokolls bearbeiten, auch als „Eingeladen“. Abschließen, Löschen, die Protokollführung vergeben, Rollen und die Erläuterung zur Serie bleiben bei der Moderation.</p>
+    <p>Unter „Teilnehmende“ stehen im Entwurf alle Mitglieder außer „Informiert“, auch nachträglich hinzugefügte. Abgeschlossene Protokolle bleiben unverändert.</p>
+    <p>Personen ohne Konto trägst du unter „Gäste“ ein, einen Namen je Zeile. Gäste gelten nur für dieses Protokoll und bekommen keine Aufgaben zugewiesen.</p>
 
     <h2>Meine Aufgaben</h2>
-    <p>Die Startseite zeigt alle offenen Aufgaben, die dir zugewiesen sind. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>
+    <p>Die Startseite zeigt deine nächsten offenen und die zuletzt erledigten Aufgaben. Unter „Meine Aufgaben“ im Menü gibt es alle mit Suche, Statusfilter (offen, überfällig, erledigt, alle) und Seiten.</p>
+    <p>Ein Klick auf den Text springt zur Aufgabe im Protokoll. Die Checkbox erledigt sie, ein weiterer Klick in „Zuletzt erledigt“ öffnet sie wieder. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>
 
-    <h2>Gleichzeitiges Bearbeiten</h2>
-    <p>Die Seite aktualisiert sich noch nicht von selbst. Bitte lasst ein Protokoll nur von einer Person bearbeiten, sonst überschreibt die letzte Speicherung die vorherige.</p>
   </main>
 </template>

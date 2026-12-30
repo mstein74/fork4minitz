@@ -17,10 +17,12 @@
   },
   "dependencies": {
     "better-auth": "^1.7.32",
+    "bootstrap-icons": "^1.13.2",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-security": "^2.5.1",
     "pg": "^8.23.1",
+    "sortablejs": "^1.15.7",
     "vue": "^3.5.48",
     "vue-router": "^5.7.7",
     "zod": "^4.6.7"
@@ -29,6 +31,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/sortablejs": "^1.15.9",
     "drizzle-kit": "^0.31.11",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3",
