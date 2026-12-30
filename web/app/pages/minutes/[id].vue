@@ -94,10 +94,19 @@ function confirmRun(question: string, action: Action) {
 
 const printPage = () => window.print()
 
+provide('linkRules', computed(() => data.value?.linkRules ?? null))
+
+// Tags: Vorschläge und Filter
+const tagFilter = ref('')
+const usedTags = computed(() => [...new Set(data.value!.view.topics.flatMap(t => [t, ...t.items]).flatMap(x => x.tags ?? []))]
+  .sort((a, b) => a.localeCompare(b, 'de')))
+provideTags(usedTags)
+watch(usedTags, tags => tagFilter.value && !tags.includes(tagFilter.value) && (tagFilter.value = ''))
+
 const topicList = ref<HTMLElement>()
 
 // Themen der obersten Ebene mit ihren Unterpunkten, nummeriert als 1. und 1.1
-const tree = computed<NumberedTopic[]>(() => {
+const numbered = computed<NumberedTopic[]>(() => {
   const topics = data.value!.view.topics
   return topics.filter(t => !t.parentId).map((topic, i) => ({
     ...topic,
@@ -105,9 +114,21 @@ const tree = computed<NumberedTopic[]>(() => {
     children: topics.filter(t => t.parentId === topic.id).map((child, j) => ({ ...child, number: `${i + 1}.${j + 1}`, children: [] })),
   }))
 })
-const all = computed(() => tree.value.flatMap(t => [t, ...t.children]).map(t => ({ id: t.id, title: `${t.number} ${t.title}` })))
+// Mit Filter: Themen mit dem Tag samt Inhalt, sonst nur die passenden Einträge. Nummern bleiben.
+const tree = computed<NumberedTopic[]>(() => {
+  const tag = tagFilter.value
+  if (!tag) return numbered.value
+  const keep = (topic: NumberedTopic): NumberedTopic[] => {
+    if (topic.tags?.includes(tag)) return [topic]
+    const items = topic.items.filter(i => i.tags?.includes(tag))
+    const children = topic.children.flatMap(keep)
+    return items.length || children.length ? [{ ...topic, items, children }] : []
+  }
+  return numbered.value.flatMap(keep)
+})
+const all = computed(() => numbered.value.flatMap(t => [t, ...t.children]).map(t => ({ id: t.id, title: `${t.number} ${t.title}` })))
 
-useSortable(topicList, () => editable.value, { group: 'topics', handle: '.topic-grip' }, ({ id, index }) => {
+useSortable(topicList, () => editable.value && !tagFilter.value, { group: 'topics', handle: '.topic-grip' }, ({ id, index }) => {
   const current = tree.value.map(t => t.id)
   const ids = current.filter(other => other !== id)
   ids.splice(index, 0, id)
@@ -178,10 +199,15 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
           </span>
         </form>
         <div v-else-if="data.view.note" class="card note"><strong>Gesamtnotiz</strong><p class="text">{{ data.view.note }}</p></div>
+        <div v-if="usedTags.length" class="tagfilter noprint" role="group" aria-label="Nach Tag filtern">
+          <span class="muted">Filtern:</span>
+          <button v-for="tag in usedTags" :key="tag" type="button" class="chip" :class="{ accent: tagFilter === tag }" :aria-pressed="tagFilter === tag" @click="tagFilter = tagFilter === tag ? '' : tag">#{{ tag }}</button>
+          <span v-if="tagFilter" class="muted">Umsortieren ist während des Filterns aus.</span>
+        </div>
         <div ref="topicList" class="topics">
           <TopicCard
             v-for="topic in tree" :key="topic.id" :topic="topic" :siblings="tree" :roots="tree" :all="all"
-            :members="data.members" :editable="editable" @action="run"
+            :members="data.members" :editable="editable" :filtered="Boolean(tagFilter)" @action="run"
           />
         </div>
         <form v-if="editable" class="card actions" @submit.prevent="addTopic">

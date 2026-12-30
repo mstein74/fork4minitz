@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { linkKind } from '#shared/links'
+import { cleanTarget, linkError, linkKind, type LinkRules } from '#shared/links'
 import type { TopicLink } from '#shared/minutes'
 
 const props = defineProps<{ topicId: string, links: TopicLink[], editable: boolean }>()
 const run = useRun()
+const rules = inject<Ref<LinkRules | null>>('linkRules')!
 const adding = ref(false)
 const copied = ref('')
 const draft = reactive({ label: '', target: '' })
-const invalid = computed(() => draft.target.trim() !== '' && !linkKind(draft.target.trim()))
+const invalid = computed(() => cleanTarget(draft.target) === '' ? null : linkError(cleanTarget(draft.target), rules.value))
 
 async function add() {
   if (invalid.value) return
@@ -42,10 +43,15 @@ async function copy(link: TopicLink) {
       </li>
     </ul>
     <form v-if="adding && editable" class="stack noprint" @submit.prevent="add">
-      <label>Adresse oder UNC-Pfad <input v-model.trim="draft.target" required maxlength="2000" placeholder="https://… oder \\server\freigabe\datei"></label>
+      <label>Adresse oder UNC-Pfad <input v-model.trim="draft.target" required maxlength="2000" placeholder="https://…, F:\Ordner\datei.pdf oder \\server\freigabe\datei"></label>
+      <p class="muted">
+        Pfad im Explorer kopieren (Datei markieren, „Als Pfad kopieren“) und hier einfügen.
+        <template v-if="rules?.drives.length">Laufwerke: {{ rules.drives.map(d => `${d.letter}: ${d.label}`.trim()).join(', ') }}.</template>
+        <template v-if="rules?.extensions.length">Dateitypen: {{ rules.extensions.join(', ') }}.</template>
+      </p>
       <label>Bezeichnung (optional) <input v-model="draft.label" maxlength="200"></label>
-      <p v-if="invalid" class="error" role="alert">Erlaubt sind Adressen mit http:// oder https:// und UNC-Pfade wie \\server\freigabe\datei.</p>
-      <span class="actions"><button class="primary" :disabled="invalid">Link speichern</button><button type="button" @click="adding = false">Abbrechen</button></span>
+      <p v-if="invalid" class="error" role="alert">{{ invalid }}</p>
+      <span class="actions"><button class="primary" :disabled="Boolean(invalid)">Link speichern</button><button type="button" @click="adding = false">Abbrechen</button></span>
     </form>
     <button v-else-if="editable" type="button" class="link noprint" @click="adding = true">+ Dokument verlinken</button>
   </div>

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, isNull, max } from 'drizzle-orm'
 import { z } from 'zod'
-import { items, meetingSeries, minutes, participants, seriesMembers, topics } from '../db/schema'
+import { items, meetingSeries, minutes, participants, seriesMembers, seriesTypes, topics } from '../db/schema'
 import { notFound, requireRole, type Db, type Tx } from './access'
-import { linkKind } from '../../shared/links'
+import { cleanTarget, linkError } from '../../shared/links'
 import { publish } from '../utils/bus'
 import { draftView } from './view'
 
@@ -19,7 +19,8 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setParticipant'), userId: z.string(), present: z.boolean().optional(), keeper: z.boolean().optional() }),
   z.object({ type: z.literal('addTopic'), title: text(200), parentId: z.uuid().optional() }),
   z.object({ type: z.literal('moveTopic'), topicId: z.uuid(), parentId: z.uuid().nullable(), topicIds: z.array(z.uuid()).max(500) }),
-  z.object({ type: z.literal('addLink'), topicId: z.uuid(), label: z.string().trim().max(200), target: z.string().trim().max(2000).refine(v => linkKind(v) !== null) }),
+  z.object({ type: z.literal('addLink'), topicId: z.uuid(), label: z.string().trim().max(200), target: z.string().max(2000).transform(cleanTarget) }),
+  z.object({ type: z.literal('tag'), target: z.enum(['topic', 'item']), id: z.uuid(), tag: z.string().trim().transform(t => t.replace(/^#+/, '')).pipe(text(30)), on: z.boolean() }),
   z.object({ type: z.literal('removeLink'), topicId: z.uuid(), linkId: z.uuid() }),
   z.object({ type: z.literal('updateTopic'), topicId: z.uuid(), title: text(200).optional(), isOpen: z.boolean().optional(), note: z.string().max(5000).optional(),
     base: z.object({ note: z.string() }).partial().optional() }),
@@ -82,6 +83,14 @@ async function checkMayEdit(tx: Tx, minute: typeof minutes.$inferSelect, userId:
   if (role === 'informed' || !own?.keeper || moderatorOnly) {
     throw createError({ statusCode: 403, statusMessage: 'Nur für die Moderation' })
   }
+}
+
+// Ein Tag setzen oder entfernen; Groß- und Kleinschreibung zählt beim Vergleich nicht
+function withTag(tags: string[], tag: string, on: boolean) {
+  const rest = tags.filter(t => t.toLocaleLowerCase('de') !== tag.toLocaleLowerCase('de'))
+  if (!on) return rest
+  if (rest.length >= 10) throw conflict('Mehr als 10 Tags je Eintrag sind nicht möglich')
+  return [...rest, tag].sort((a, b) => a.localeCompare(b, 'de'))
 }
 
 export async function applyAction(db: Db, minuteId: string, userId: string, action: Action): Promise<void> {
@@ -154,6 +163,10 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         const topic = await topicOf(tx, minute.seriesId, action.topicId)
         if (topic.links.length >= 50) throw conflict('Mehr als 50 Links je Thema sind nicht möglich')
         const { label, target } = action
+        const [type] = await tx.select({ drives: seriesTypes.drives, extensions: seriesTypes.extensions }).from(meetingSeries)
+          .innerJoin(seriesTypes, eq(seriesTypes.id, meetingSeries.typeId)).where(eq(meetingSeries.id, minute.seriesId))
+        const problem = linkError(target, type ?? null)
+        if (problem) throw createError({ statusCode: 422, statusMessage: 'Link nicht zulässig', message: problem, data: { problem } })
         await tx.update(topics).set({ links: [...topic.links, { id: randomUUID(), label, target }] }).where(eq(topics.id, topic.id))
         break
       }
@@ -222,6 +235,17 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
           .where(and(eq(items.topicId, action.topicId), inArray(items.id, action.itemIds)))
         for (const [sort, id] of action.itemIds.filter(id => own.some(i => i.id === id)).entries()) {
           await tx.update(items).set({ sort: sort + 1 }).where(eq(items.id, id))
+        }
+        break
+      }
+      case 'tag': {
+        if (action.target === 'topic') {
+          const topic = await topicOf(tx, minute.seriesId, action.id)
+          await tx.update(topics).set({ tags: withTag(topic.tags, action.tag, action.on) }).where(eq(topics.id, topic.id))
+        }
+        else {
+          const item = await itemOf(tx, minute.seriesId, action.id)
+          await tx.update(items).set({ tags: withTag(item.tags, action.tag, action.on) }).where(eq(items.id, item.id))
         }
         break
       }

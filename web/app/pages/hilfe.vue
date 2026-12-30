@@ -19,7 +19,12 @@
     <p>Mit „+ Unterpunkt“ gliederst du ein Thema, etwa „1. Bericht aus Abteilung A“ mit 1.1 und 1.2. Es gibt eine Ebene. Über die Auswahl neben dem Titel wird aus einem Thema ein Unterpunkt und umgekehrt.</p>
 
     <h2>Dokumente verlinken</h2>
-    <p>Jedes Thema und jeder Unterpunkt kann Links haben: Webadressen (http, https) und UNC-Pfade. UNC-Pfade öffnet der Browser nicht direkt, „Pfad kopieren“ legt ihn in die Zwischenablage. Links bleiben am Thema und erscheinen auch in späteren Protokollen.</p>
+    <p>Jedes Thema und jeder Unterpunkt kann Links haben: Webadressen (http, https), UNC-Pfade und Pfade auf freigegebenen Laufwerken. UNC- und Laufwerkspfade öffnet der Browser nicht direkt, „Pfad kopieren“ legt sie in die Zwischenablage. Links bleiben am Thema und erscheinen auch in späteren Protokollen.</p>
+    <p>Den Pfad kopierst du im Explorer mit „Als Pfad kopieren“ und fügst ihn ein. Ein Auswahlfenster von Windows kann die Seite dafür nicht nutzen, weil Browser den vollständigen Pfad nicht herausgeben.</p>
+    <p>Welche Laufwerke und Dateitypen erlaubt sind, legt der Serientyp fest (Menü „Administration“). Die Moderation wählt den Typ auf der Seite der Serie. C: und Z: sind immer gesperrt. Die Prüfung der Dateitypen gilt für UNC- und Laufwerkspfade, nicht für Webadressen.</p>
+
+    <h2>Tags</h2>
+    <p>Themen, Unterpunkte, Informationen und Aufgaben lassen sich mit „+ Tag“ verschlagworten. Ein Klick auf ein Tag über den Themen filtert das Protokoll. Tags bleiben am Eintrag, auch in späteren Protokollen.</p>
 
     <h2>Gemeinsam bearbeiten</h2>
     <p>Moderation und Protokollführung können gleichzeitig am selben Entwurf arbeiten. Gespeichertes erscheint bei allen sofort, und unter der Überschrift steht, wer das Protokoll noch offen hat.</p>

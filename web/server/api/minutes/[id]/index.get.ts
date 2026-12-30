@@ -1,5 +1,5 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
-import { meetingSeries, minutes, participants, seriesMembers, user as users } from '../../../db/schema'
+import { meetingSeries, minutes, participants, seriesMembers, seriesTypes, user as users } from '../../../db/schema'
 import { notFound, parseId, requireRole } from '../../../services/access'
 import { draftView } from '../../../services/view'
 import { requireUser } from '../../../utils/auth'
@@ -25,7 +25,10 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(participants.minuteId, minute.id), eq(participants.userId, user.id)))
   const moderator = role === 'moderator'
 
+  const [type] = series!.typeId ? await db.select().from(seriesTypes).where(eq(seriesTypes.id, series!.typeId)) : []
+
   return {
+    linkRules: type ? { drives: type.drives, extensions: type.extensions } : null,
     view: minute.snapshot ?? await draftView(db, minute),
     series: { id: series!.id, name: series!.name, project: series!.project },
     members,

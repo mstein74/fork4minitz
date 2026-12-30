@@ -79,6 +79,7 @@ async function save() {
       <span class="text" :class="{ done: item.done }">{{ item.text }}</span><br>
       <span class="chip">{{ item.kind === 'task' ? 'Aufgabe' : 'Information' }}</span>
       <span v-if="item.isNew" class="chip accent">neu</span>
+      <TagList target="item" :id="item.id" :name="item.text" :tags="item.tags ?? []" :editable="editable" />
     </div>
     <div class="muted side">
       <template v-if="item.kind === 'task'">{{ item.assignee?.name ?? 'nicht zugewiesen' }}<br><template v-if="item.due">bis {{ shortDate(item.due) }}</template></template>

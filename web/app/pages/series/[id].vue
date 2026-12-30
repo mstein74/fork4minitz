@@ -3,6 +3,17 @@ const route = useRoute()
 const { data: series, error, refresh } = await useFetch(`/api/series/${route.params.id}`)
 if (error.value) throw createError({ statusCode: error.value.statusCode, statusMessage: 'Serie nicht gefunden', fatal: true })
 const { $csrfFetch } = useNuxtApp()
+const { data: types } = await useFetch('/api/types')
+
+async function setType(event: Event) {
+  message.value = ''
+  const typeId = (event.target as HTMLSelectElement).value || null
+  try {
+    await $csrfFetch(`/api/series/${route.params.id}/type`, { method: 'POST', body: { typeId } })
+  }
+  catch (e) { fail(e) }
+  await refresh()
+}
 const date = ref(new Date().toISOString().slice(0, 10))
 const email = ref('')
 const role = ref('invited')
@@ -48,6 +59,13 @@ async function member(body: object) {
       </NuxtLink>
     </section>
     <aside class="card">
+      <template v-if="moderator && types?.length">
+        <h2>Serientyp</h2>
+        <select :value="series.typeId ?? ''" aria-label="Serientyp" @change="setType">
+          <option value="">ohne (keine Laufwerkslinks)</option>
+          <option v-for="t in types" :key="t.id" :value="t.id">{{ t.name }}</option>
+        </select>
+      </template>
       <h2>Mitglieder</h2>
       <p v-for="p in series.members" :key="p.id" class="row">
         <span>{{ p.name }}<br>

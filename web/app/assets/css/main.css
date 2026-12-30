@@ -110,6 +110,16 @@
   .links ul { list-style: none; margin: 0; padding: 0; }
   .links li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .links code { overflow-wrap: anywhere; user-select: all; }
+  .tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-left: 0.35rem; }
+  .tags form { display: inline-flex; gap: 0.25rem; }
+  .tags input { padding: 0.2rem 0.4rem; width: 10rem; }
+  .tags form button { padding: 0.2rem 0.6rem; min-height: 0; }
+  .tags .link { font-size: 0.85rem; }
+  .tag button { border: 0; background: transparent; padding: 0 0 0 0.25rem; min-height: 0; font-weight: 400; }
+  .topic-tags { padding: 0.25rem 0.9rem; }
+  .tagfilter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  button.chip { border: 0; min-height: 0; cursor: pointer; }
+  button.chip.accent { background: var(--color-accent, #f2b705); }
   .sortable-ghost { opacity: 0.4; outline: 2px dashed var(--color-primary); }
   .sortable-drag { background: var(--color-surface); box-shadow: 0 8px 24px rgb(16 24 40 / 18%); }
   .topic .explanation { padding: 0.5rem 1.25rem; border-top: 1px solid var(--color-border); }

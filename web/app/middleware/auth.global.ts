@@ -1,5 +1,5 @@
 export default defineNuxtRouteMiddleware(async (to) => {
-  const me = useState<{ id: string, name: string, email: string } | null>('me', () => null)
+  const me = useState<{ id: string, name: string, email: string, admin?: boolean } | null>('me', () => null)
   if (!me.value) {
     try {
       me.value = await useRequestFetch()('/api/me')

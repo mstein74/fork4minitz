@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
     project: series!.project,
     name: series!.name,
     role,
+    typeId: series!.typeId,
     members,
     minutes: list.filter(m => role !== 'informed' || m.finalizedAt).map(m => ({ id: m.id, date: m.date, draft: !m.finalizedAt })),
   }

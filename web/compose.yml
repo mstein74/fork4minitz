@@ -65,6 +65,7 @@ services:
       <<: *pg-env
       USER_EMAIL: e2e@example.test
       USER_NAME: E2E Test
+      USER_ADMIN: "true"
       USER_PASSWORD: ${E2E_PASSWORD:-}
     depends_on:
       migrate: { condition: service_completed_successfully }

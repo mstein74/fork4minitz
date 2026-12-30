@@ -60,3 +60,11 @@ docker compose run --rm e2e
 ## Lizenz
 
 MIT, siehe [../LICENSE.md](../LICENSE.md). Copyright (c) 2015-2020 4Minitz-Team (ursprüngliches Konzept und Code).
+
+## Administration
+
+Serientypen (erlaubte Laufwerke und Dateitypen) pflegt ein Konto mit Administrationsrecht:
+
+```bash
+docker compose run --rm migrate user.mjs <E-Mail> --admin
+```

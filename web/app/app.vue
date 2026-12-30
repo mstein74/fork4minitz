@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { public: { appName } } = useRuntimeConfig()
 const { data: branding } = await useFetch('/api/branding')
-const me = useState<{ name: string } | null>('me')
+const me = useState<{ name: string, admin?: boolean } | null>('me')
 const { $csrfFetch } = useNuxtApp()
 useHead({ title: appName })
 
@@ -24,6 +24,7 @@ async function logout() {
   <nav class="bar" aria-label="Hauptmenü">
     <NuxtLink v-if="me" to="/">Start</NuxtLink>
     <NuxtLink v-if="me" to="/hilfe">Hilfe</NuxtLink>
+    <NuxtLink v-if="me?.admin" to="/admin">Administration</NuxtLink>
   </nav>
   <NuxtPage />
 </template>

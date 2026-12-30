@@ -1,6 +1,7 @@
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import type { Drive } from '../../shared/links'
 import { user } from './auth-schema'
 import type { MinuteView, TopicLink } from '../../shared/minutes'
 
@@ -8,9 +9,24 @@ export * from './auth-schema'
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 
+const tags = () => text().array().notNull().default(sql`'{}'::text[]`)
+
+// Serientypen legen fest, worauf Protokolle verlinken dürfen
+export const seriesTypes = pgTable('series_types', {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull().unique(),
+  drives: jsonb().$type<Drive[]>().notNull().default([]),
+  extensions: text().array().notNull().default(sql`'{}'::text[]`),
+})
+
+export const admins = pgTable('admins', {
+  userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
+})
+
 export const meetingSeries = pgTable('meeting_series', {
   id: uuid().primaryKey().defaultRandom(),
   project: text().notNull(),
+  typeId: uuid('type_id').references(() => seriesTypes.id, { onDelete: 'set null' }),
   name: text().notNull(),
   // Dauerhafte Erläuterung, erscheint in jedem Protokoll der Serie
   note: text().notNull().default(''),
@@ -56,6 +72,7 @@ export const topics = pgTable('topics', {
   // höchstens eine Ebene: Unterpunkte haben selbst keine
   parentId: uuid('parent_id').references((): AnyPgColumn => topics.id, { onDelete: 'set null' }),
   links: jsonb().$type<TopicLink[]>().notNull().default([]),
+  tags: tags(),
   title: text().notNull(),
   note: text().notNull().default(''),
   isOpen: boolean('is_open').notNull().default(true),
@@ -70,6 +87,7 @@ export const items = pgTable('items', {
   topicId: uuid('topic_id').notNull().references(() => topics.id, { onDelete: 'cascade' }),
   kind: text({ enum: ['info', 'task'] }).notNull(),
   text: text().notNull(),
+  tags: tags(),
   assigneeId: text('assignee_id').references(() => user.id, { onDelete: 'set null' }),
   due: date(),
   done: boolean().notNull().default(false),

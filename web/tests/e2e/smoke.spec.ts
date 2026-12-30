@@ -117,6 +117,23 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await part.getByLabel('Adresse oder UNC-Pfad').fill('https://example.org/vorlage')
   await part.getByRole('button', { name: 'Link speichern' }).click()
   await expect(part.getByRole('link', { name: 'https://example.org/vorlage' })).toHaveAttribute('rel', 'noopener noreferrer')
+  // Laufwerke gehen erst mit einem Serientyp
+  await part.getByRole('button', { name: '+ Dokument verlinken' }).click()
+  await part.getByLabel('Adresse oder UNC-Pfad').fill('F:\\Ablage\\plan.pdf')
+  await expect(part.getByRole('alert')).toContainText('keine Laufwerke')
+  await part.getByRole('button', { name: 'Abbrechen' }).click()
+
+  // Tags und Filter
+  await page.getByRole('button', { name: 'Tag hinzufügen: Teil A' }).click()
+  await page.getByLabel('Neues Tag: Teil A').fill('#Haushalt')
+  await page.getByRole('button', { name: 'OK', exact: true }).click()
+  const filter = page.getByRole('group', { name: 'Nach Tag filtern' }).getByRole('button', { name: '#Haushalt' })
+  await filter.click()
+  await expect(page.locator('section[aria-label="Thema <eins>"]')).toHaveCount(0)
+  await expect(page.locator('section[aria-label="Teil A"]')).toBeVisible()
+  await filter.click()
+  await expect(page.locator('section[aria-label="Thema <eins>"]')).toBeVisible()
+
   await part.getByRole('button', { name: '+ Dokument verlinken' }).click()
   await part.getByLabel('Adresse oder UNC-Pfad').fill('\\\\server\\freigabe\\plan.pdf')
   await part.getByRole('button', { name: 'Link speichern' }).click()
@@ -253,4 +270,47 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
   await second.close()
   await expect(a.getByText('Auch hier:')).toHaveCount(0)
   await first.close()
+})
+
+test('Administration: Serientyp gibt Laufwerke und Dateitypen frei', async ({ page }) => {
+  const stamp = Date.now()
+  await login(page)
+  await page.getByRole('link', { name: 'Administration' }).click()
+  await page.getByLabel('Name', { exact: true }).fill(`Typ ${stamp}`)
+  await page.getByLabel(/^Laufwerke/).fill('C Lokal')
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('alert')).toContainText('gesperrt')
+  await page.getByLabel(/^Laufwerke/).fill('F Fileserver\nG Gruppenlaufwerk')
+  await page.getByLabel(/^Erlaubte Dateitypen/).fill('pdf, .docx')
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('button', { name: `Bearbeiten: Typ ${stamp}` })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Start' }).click()
+  await page.getByLabel('Projekt').fill('E2E')
+  await page.getByLabel('Name der Serie').fill(`Laufwerke ${stamp}`)
+  await page.getByRole('button', { name: 'Serie anlegen' }).click()
+  await page.getByRole('combobox', { name: 'Serientyp' }).selectOption({ label: `Typ ${stamp}` })
+  await page.getByLabel('Datum der Sitzung').fill('2027-03-02')
+  await page.getByRole('button', { name: 'Protokoll anlegen' }).click()
+  await page.getByLabel('Neues Thema').fill('Ablage')
+  await page.getByRole('button', { name: '+ Thema hinzufügen' }).click()
+  await page.getByRole('button', { name: '+ Dokument verlinken' }).click()
+  const path = page.getByLabel('Adresse oder UNC-Pfad')
+  await path.fill('X:\\a.pdf')
+  await expect(page.getByRole('alert')).toContainText('nicht freigegeben')
+  await path.fill('F:\\tool.exe')
+  await expect(page.getByRole('alert')).toContainText('.exe')
+  await path.fill('"F:\\Ablage\\Plan.pdf"')
+  await page.getByRole('button', { name: 'Link speichern' }).click()
+  await expect(page.locator('.links code')).toHaveText('F:\\Ablage\\Plan.pdf')
+
+  // Der Server prüft dieselben Regeln
+  const minute = page.url().split('/').pop()!
+  const topic = await page.locator('section[aria-label="Ablage"]').getAttribute('data-id')
+  const token = await page.locator('meta[name="csrf-token"]').getAttribute('content')
+  const status = await page.evaluate(async ([id, topicId, csrf]) => (await fetch(`/api/minutes/${id}`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'csrf-token': csrf! },
+    body: JSON.stringify({ type: 'addLink', topicId, label: '', target: 'C:\\geheim.pdf' }),
+  })).status, [minute, topic, token])
+  expect(status).toBe(422)
 })
