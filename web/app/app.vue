@@ -23,6 +23,7 @@ async function logout() {
   </header>
   <nav class="bar" aria-label="Hauptmenü">
     <NuxtLink v-if="me" to="/">Start</NuxtLink>
+    <NuxtLink v-if="me" to="/aufgaben">Meine Aufgaben</NuxtLink>
     <NuxtLink v-if="me" to="/hilfe">Hilfe</NuxtLink>
     <NuxtLink v-if="me?.admin" to="/admin">Administration</NuxtLink>
   </nav>

@@ -50,6 +50,13 @@
       "when": 1798624808806,
       "tag": "0006_furry_black_tom",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798626504908,
+      "tag": "0007_polite_swordsman",
+      "breakpoints": true
     }
   ]
 }

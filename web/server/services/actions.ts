@@ -209,7 +209,7 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         if (assigneeId !== undefined && assigneeId !== item.assigneeId) await checkAssignee(tx, minute.seriesId, assigneeId)
         const doneInMinute = done === undefined ? undefined : !done ? null : item.done ? item.doneInMinute : minute.id
         if ([text, assigneeId, due, done].some(v => v !== undefined)) {
-          await tx.update(items).set({ text, assigneeId, due, done, doneInMinute }).where(eq(items.id, item.id))
+          await tx.update(items).set({ text, assigneeId, due, done, doneInMinute, doneAt: done === undefined || done === item.done ? undefined : done ? new Date() : null }).where(eq(items.id, item.id))
         }
         break
       }

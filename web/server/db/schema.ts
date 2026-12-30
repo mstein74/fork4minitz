@@ -91,6 +91,7 @@ export const items = pgTable('items', {
   assigneeId: text('assignee_id').references(() => user.id, { onDelete: 'set null' }),
   due: date(),
   done: boolean().notNull().default(false),
+  doneAt: timestamp('done_at', { withTimezone: true }),
   // null bei erledigten Aufgaben: zwischen zwei Sitzungen erledigt
   doneInMinute: uuid('done_in_minute').references(() => minutes.id, { onDelete: 'set null' }),
   createdInMinute: uuid('created_in_minute').notNull().references(() => minutes.id, { onDelete: 'cascade' }),

@@ -83,7 +83,8 @@ const legend: [IconName, string][] = [
     <p>Personen ohne Konto trägst du unter „Gäste“ ein, einen Namen je Zeile. Gäste gelten nur für dieses Protokoll und bekommen keine Aufgaben zugewiesen.</p>
 
     <h2>Meine Aufgaben</h2>
-    <p>Die Startseite zeigt alle offenen Aufgaben, die dir zugewiesen sind. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>
+    <p>Die Startseite zeigt deine nächsten offenen und die zuletzt erledigten Aufgaben. Unter „Meine Aufgaben“ im Menü gibt es alle mit Suche, Statusfilter (offen, überfällig, erledigt, alle) und Seiten.</p>
+    <p>Ein Klick auf den Text springt zur Aufgabe im Protokoll. Die Checkbox erledigt sie, ein weiterer Klick in „Zuletzt erledigt“ öffnet sie wieder. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>
 
   </main>
 </template>

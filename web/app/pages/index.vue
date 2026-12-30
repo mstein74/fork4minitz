@@ -1,20 +1,17 @@
 <script setup lang="ts">
 const { data: series } = await useFetch('/api/series')
-const { data: tasks, refresh } = await useFetch('/api/tasks')
+const { data: open, refresh: refreshOpen } = await useFetch('/api/tasks', { query: { status: 'open', size: 10 } })
+const { data: finished, refresh: refreshFinished } = await useFetch('/api/tasks', { query: { status: 'done', size: 5 } })
+const refreshTasks = () => Promise.all([refreshOpen(), refreshFinished()])
 const { $csrfFetch } = useNuxtApp()
 const project = ref('')
 const name = ref('')
-const today = new Date().toISOString().slice(0, 10)
 
 async function create() {
   const { id } = await $csrfFetch<{ id: string }>('/api/series', { method: 'POST', body: { project: project.value, name: name.value } })
   await navigateTo(`/series/${id}`)
 }
 
-async function done(id: string) {
-  await $csrfFetch(`/api/tasks/${id}/done`, { method: 'POST', body: {} })
-  await refresh()
-}
 </script>
 
 <template>
@@ -36,17 +33,18 @@ async function done(id: string) {
         <IconButton icon="plus" label="Serie anlegen" type="submit" class="primary boxed" />
       </form>
     </section>
-    <aside class="card">
-      <h2>Meine Aufgaben</h2>
-      <p v-if="!tasks?.length" class="muted">Keine offenen Aufgaben.</p>
-      <label v-for="t in tasks" :key="t.id" class="check">
-        <input type="checkbox" @change="done(t.id)">
-        <span>{{ t.text }}<br>
-          <span class="muted" :class="{ error: t.due && t.due < today }">
-            <template v-if="t.due">{{ t.due < today ? 'Überfällig seit' : 'Fällig am' }} {{ shortDate(t.due) }} · </template>{{ t.series }}
-          </span>
-        </span>
-      </label>
+    <aside>
+      <div class="card">
+        <h2>Meine Aufgaben</h2>
+        <p v-if="!open?.total" class="muted">Keine offenen Aufgaben.</p>
+        <TaskRow v-for="task in open?.tasks" :key="task.id" :task="task" @changed="refreshTasks" />
+        <p><NuxtLink to="/aufgaben">Alle meine Aufgaben<template v-if="open && open.total > open.tasks.length"> ({{ open.total }} offen)</template></NuxtLink></p>
+      </div>
+      <div v-if="finished?.total" class="card">
+        <h2>Zuletzt erledigt</h2>
+        <TaskRow v-for="task in finished.tasks" :key="task.id" :task="task" @changed="refreshTasks" />
+        <p><NuxtLink to="/aufgaben?status=done">Alle erledigten ({{ finished.total }})</NuxtLink></p>
+      </div>
     </aside>
   </main>
 </template>

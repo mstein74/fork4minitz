@@ -119,6 +119,14 @@
   .tagfilter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   button.chip { border: 0; min-height: 0; cursor: pointer; }
   button.chip.accent { background: var(--color-accent, #f2b705); }
+  .task { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0; }
+  .task input { margin-top: 0.15rem; }
+  .task a.text { color: inherit; text-decoration-color: var(--color-primary); }
+  .tasklist .task + .task { border-top: 1px solid var(--color-border); }
+  .taskfilter { align-items: flex-end; }
+  .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; }
+  .item { scroll-margin-top: 7rem; }
+  .item.target, .item.target:hover { background: #fff3c4; box-shadow: inset 4px 0 0 var(--color-accent); }
   .sortable-ghost { opacity: 0.4; outline: 2px dashed var(--color-primary); }
   .sortable-drag { background: var(--color-surface); box-shadow: 0 8px 24px rgb(16 24 40 / 18%); }
   .topic .explanation { padding: 0.5rem 1.25rem; border-top: 1px solid var(--color-border); }

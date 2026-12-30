@@ -12,6 +12,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ remove: [], shift: [step: -1 | 1], move: [topicId: string] }>()
 const run = useRun()
+const route = useRoute()
 const editor = useEditor(props.item.id, () => ({
   text: props.item.text,
   assigneeId: props.item.assignee?.id ?? '',
@@ -48,7 +49,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="item" :data-id="item.id">
+  <div :id="`eintrag-${item.id}`" class="item" :class="{ target: route.hash === `#eintrag-${item.id}` }" :data-id="item.id">
     <span v-if="editable" class="grip item-grip noprint" title="Ziehen, auch in ein anderes Thema" aria-hidden="true">⠿</span>
     <span v-else />
     <input v-if="item.kind === 'task'" type="checkbox" :checked="item.done" :disabled="!editable" :aria-label="`Erledigt: ${item.text}`" @change="toggle">
