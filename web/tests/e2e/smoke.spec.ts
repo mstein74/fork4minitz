@@ -75,6 +75,8 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await expect(page.getByText('Nur heute wichtig')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Start' }).click()
+  // erst wenn die Startseite steht: die Protokollseite hat eine gleich benannte Checkbox
+  await expect(page.getByRole('heading', { name: 'Meine Aufgaben' })).toBeVisible()
   await page.getByRole('checkbox', { name: new RegExp(`Aufgabe für ${series}`) }).click()
   await expect(page.getByRole('checkbox', { name: new RegExp(`Aufgabe für ${series}`) })).toHaveCount(0)
   expect(errors).toEqual([])
