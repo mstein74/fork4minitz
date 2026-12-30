@@ -35,7 +35,7 @@ function add() {
         <template v-if="kind === 'task'">
           <label>Zuständig
             <select v-model="draft.assigneeId">
-              <option value="">offen</option>
+              <option value="">niemand</option>
               <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
             </select>
           </label>

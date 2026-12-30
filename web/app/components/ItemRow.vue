@@ -28,7 +28,7 @@ function save(done = props.item.done) {
       <template v-if="item.kind === 'task'">
         <label>Zuständig
           <select v-model="draft.assigneeId">
-            <option value="">offen</option>
+            <option value="">niemand</option>
             <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
           </select>
         </label>
@@ -42,7 +42,7 @@ function save(done = props.item.done) {
       <span v-if="item.isNew" class="chip accent">neu</span>
     </div>
     <div class="muted side">
-      <template v-if="item.kind === 'task'">{{ item.assignee?.name ?? 'offen' }}<br><template v-if="item.due">bis {{ shortDate(item.due) }}</template></template>
+      <template v-if="item.kind === 'task'">{{ item.assignee?.name ?? 'nicht zugewiesen' }}<br><template v-if="item.due">bis {{ shortDate(item.due) }}</template></template>
       <template v-if="editable && !editing">
         <br><button type="button" class="link" :aria-label="`Bearbeiten: ${item.text}`" @click="edit">Bearbeiten</button>
         <button v-if="item.isNew" type="button" class="link" :aria-label="`Löschen: ${item.text}`" @click="emit('remove')">Löschen</button>
