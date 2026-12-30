@@ -1,14 +1,20 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { forbiddenDrives } from '../../shared/links'
-import { admins } from '../db/schema'
+import { admins, userGroups } from '../db/schema'
 import { requireUser } from '../utils/auth'
 import { useDb } from '../utils/db'
 
 export async function isAdmin(userId: string) {
   const [row] = await useDb().select().from(admins).where(eq(admins.userId, userId))
-  return Boolean(row)
+  if (row) return true
+  // oder über die in ADMIN_GROUP genannte Gruppe aus dem Verzeichnis
+  const group = process.env.ADMIN_GROUP?.toLowerCase()
+  if (!group) return false
+  const [member] = await useDb().select().from(userGroups)
+    .where(and(eq(userGroups.userId, userId), eq(sql`lower(${userGroups.name})`, group)))
+  return Boolean(member)
 }
 
 export async function requireAdmin(event: H3Event) {

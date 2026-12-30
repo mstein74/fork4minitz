@@ -88,3 +88,28 @@ docker compose up -d
 ```
 
 In `theme.css` die Kommentarzeichen `/*` und `*/` um den `:root`-Block entfernen, dann gelten die Werte.
+
+## Anmeldung gegen Active Directory (LDAPS)
+
+Ohne `LDAP_URL` gibt es nur lokale Konten. Mit AD gelten in `.env` (nie im Repository):
+
+| Variable | Inhalt |
+|---|---|
+| `LDAP_URL` | `ldaps://<Domänencontroller>:636`, nur LDAPS wird akzeptiert |
+| `LDAP_BIND_DN`, `LDAP_BIND_PASSWORD` | Dienstkonto mit Leserechten |
+| `LDAP_BASE_DN` | Suchbasis für Benutzer und Gruppen |
+| `LDAP_CA` | PEM-Datei der eigenen CA auf dem Rechner (Zertifikatsprüfung bleibt an) |
+| `LDAP_LOGIN_GROUP` | optional: nur diese Gruppe darf sich anmelden |
+| `ADMIN_GROUP` | Gruppe mit Zugang zur Administration |
+
+Optional: `LDAP_GROUP_BASE_DN`, `LDAP_USER_FILTER` (`{login}`), `LDAP_GROUP_FILTER` (`{dn}`). Die Vorgaben passen zu Active Directory: aktive Konten, Anmeldung mit `sAMAccountName` oder `userPrincipalName`, Gruppen auch verschachtelt.
+
+Die CA als PEM exportieren, z. B. mit `certutil -ca.cert ca.cer` auf einem Domänenrechner und `openssl x509 -inform der -in ca.cer -out ca.crt`. Der Name in `LDAP_URL` muss zum Zertifikat passen.
+
+- Ein AD-Konto wird beim ersten Anmelden angelegt. Ein lokales Konto mit derselben E-Mail-Adresse wird dabei übernommen.
+- Gruppen werden bei jeder Anmeldung neu gelesen; die Sitzung endet nach 12 Stunden.
+- Die Rolle einer Gruppe stellt die Moderation auf der Serienseite ein. Es gilt die höchste Rolle aus Person und Gruppen.
+
+### Zum Ausprobieren ohne AD
+
+In `.env` `E2E_PASSWORD` setzen und `COMPOSE_FILE=compose.yml:compose.wsl.yml:compose.ldap.yml`, dann `docker compose up -d --build`. Konten: `erika` (Gruppen Leitung, Protokoll-Admins) und `max` (Abteilungsleitungen), Passwort ist `E2E_PASSWORD`. Das Test-Verzeichnis (GLAuth) ersetzt keinen Test gegen ein echtes AD.

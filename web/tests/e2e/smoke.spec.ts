@@ -4,11 +4,12 @@ const password = process.env.E2E_PASSWORD ?? ''
 
 async function login(page: Page, email = 'e2e@example.test') {
   await page.goto('/login')
+  if (process.env.LDAP_TEST) await page.getByRole('button', { name: 'Mit lokalem Konto anmelden' }).click()
   await page.getByLabel('E-Mail-Adresse').fill(email)
   await page.getByLabel('Passwort', { exact: true }).fill(password)
   // Die Anmeldung ist begrenzt (wenige Versuche je 10 Sekunden); der Test wartet, statt den Schutz abzuschalten
   await expect(async () => {
-    await page.getByRole('button', { name: 'Anmelden' }).click({ timeout: 1000 })
+    await page.getByRole('button', { name: 'Anmelden', exact: true }).click({ timeout: 1000 })
     await expect(page.getByRole('heading', { name: 'Sitzungsserien' })).toBeVisible({ timeout: 3000 })
   }).toPass({ timeout: 25_000 })
 }

@@ -1,6 +1,6 @@
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
-import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, index, integer, jsonb, pgTable, pgView, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 import type { Drive } from '../../shared/links'
 import { user } from './auth-schema'
 import type { MinuteView, TopicLink } from '../../shared/minutes'
@@ -98,3 +98,23 @@ export const items = pgTable('items', {
   sort: integer().notNull().default(0),
   position: integer().generatedAlwaysAsIdentity(),
 }, t => [index('items_topic').on(t.topicId), index('items_assignee').on(t.assigneeId)])
+
+// Gruppen aus dem Verzeichnisdienst, bei jeder Anmeldung aktualisiert
+export const userGroups = pgTable('user_groups', {
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+}, t => [primaryKey({ columns: [t.userId, t.name] })])
+
+export const seriesGroups = pgTable('series_groups', {
+  seriesId: uuid('series_id').notNull().references(() => meetingSeries.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  role: text({ enum: ['moderator', 'invited', 'informed'] }).notNull(),
+}, t => [primaryKey({ columns: [t.seriesId, t.name] })])
+
+// Sicht: wirksame Rolle je Person und Serie, direkt oder über Gruppen; die höchste gilt.
+// Angelegt durch die Migration *_series_access.sql.
+export const seriesAccess = pgView('series_access', {
+  seriesId: uuid('series_id').notNull(),
+  userId: text('user_id').notNull(),
+  role: text({ enum: ['moderator', 'invited', 'informed'] }).notNull(),
+}).existing()

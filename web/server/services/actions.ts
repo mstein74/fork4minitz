@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, isNull, max } from 'drizzle-orm'
 import { z } from 'zod'
-import { items, meetingSeries, minutes, participants, seriesMembers, seriesTypes, topics } from '../db/schema'
+import { items, meetingSeries, minutes, participants, seriesAccess, seriesTypes, topics } from '../db/schema'
 import { notFound, requireRole, type Db, type Tx } from './access'
 import { cleanTarget, linkError } from '../../shared/links'
 import { publish } from '../utils/bus'
@@ -275,7 +275,7 @@ export async function createMinute(db: Db, seriesId: string, userId: string, dat
     if (existing[0] && date <= existing[0].date) throw conflict('Das Datum muss nach dem letzten Protokoll liegen')
     await publish(tx, { kind: 'changed', seriesId })
     const [minute] = await tx.insert(minutes).values({ seriesId, date }).returning({ id: minutes.id })
-    const members = await tx.select().from(seriesMembers).where(eq(seriesMembers.seriesId, seriesId))
+    const members = await tx.select().from(seriesAccess).where(eq(seriesAccess.seriesId, seriesId))
     const attending = members.filter(m => m.role !== 'informed')
     await tx.insert(participants).values(attending.map(m => ({ minuteId: minute!.id, userId: m.userId })))
     return minute!.id

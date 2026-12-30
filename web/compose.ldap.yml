@@ -1,0 +1,48 @@
+# Test-Verzeichnis (GLAuth) zum Ausprobieren der AD-Anmeldung. Setzt compose.wsl.yml voraus:
+#   COMPOSE_FILE=compose.yml:compose.wsl.yml:compose.ldap.yml
+# Konten: erika (Gruppen Leitung, Protokoll-Admins) und max (Abteilungsleitungen), Passwort = E2E_PASSWORD
+services:
+  ldap-prepare:
+    image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8 # bringt openssl mit
+    entrypoint: ["sh", "/prepare.sh"]
+    network_mode: none
+    environment:
+      LDAP_PASSWORD: ${E2E_PASSWORD:-}
+    volumes:
+      - ./tests/ldap/prepare.sh:/prepare.sh:ro
+      - ldaptest:/ldap
+
+  ldap:
+    image: glauth/glauth@sha256:00d36985450b21850fcb474e8be74f74c732e4fc833ec1d7abd830f1517d6b25
+    entrypoint: ["/app/glauth", "-c", "/ldap/glauth.cfg"]
+    network_mode: host
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ldaptest:/ldap:ro
+    depends_on:
+      ldap-prepare: { condition: service_completed_successfully }
+
+  web:
+    environment:
+      LDAP_URL: ldaps://localhost:1636
+      LDAP_BIND_DN: cn=dienst,ou=Dienste,dc=example,dc=test
+      LDAP_BIND_PASSWORD: ${E2E_PASSWORD:-}
+      LDAP_BASE_DN: dc=example,dc=test
+      LDAP_GROUP_BASE_DN: dc=example,dc=test
+      LDAP_USER_FILTER: (&(objectClass=posixAccount)(cn={login}))
+      LDAP_GROUP_FILTER: (&(objectClass=posixGroup)(uniqueMember={dn}))
+      LDAP_LOGIN_GROUP: ""
+      LDAP_CA_FILE: /ldap-test/ca.crt
+      ADMIN_GROUP: Protokoll-Admins
+    volumes:
+      - ldaptest:/ldap-test:ro
+    depends_on:
+      ldap: { condition: service_started }
+
+  e2e:
+    environment:
+      LDAP_TEST: "1"
+
+volumes:
+  ldaptest:

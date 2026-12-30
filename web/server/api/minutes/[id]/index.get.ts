@@ -1,5 +1,5 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
-import { meetingSeries, minutes, participants, seriesMembers, seriesTypes, user as users } from '../../../db/schema'
+import { meetingSeries, minutes, participants, seriesAccess, seriesTypes, user as users } from '../../../db/schema'
 import { notFound, parseId, requireRole } from '../../../services/access'
 import { draftView } from '../../../services/view'
 import { requireUser } from '../../../utils/auth'
@@ -14,9 +14,9 @@ export default defineEventHandler(async (event) => {
   if (role === 'informed' && !minute.finalizedAt) throw notFound()
 
   const [series] = await db.select().from(meetingSeries).where(eq(meetingSeries.id, minute.seriesId))
-  const members = await db.select({ id: users.id, name: users.name, role: seriesMembers.role }).from(seriesMembers)
-    .innerJoin(users, eq(users.id, seriesMembers.userId))
-    .where(eq(seriesMembers.seriesId, minute.seriesId)).orderBy(asc(users.name))
+  const members = await db.select({ id: users.id, name: users.name, role: seriesAccess.role }).from(seriesAccess)
+    .innerJoin(users, eq(users.id, seriesAccess.userId))
+    .where(eq(seriesAccess.seriesId, minute.seriesId)).orderBy(asc(users.name))
   const dates = await db.select({ id: minutes.id, date: minutes.date, finalizedAt: minutes.finalizedAt }).from(minutes)
     .where(eq(minutes.seriesId, minute.seriesId)).orderBy(desc(minutes.date))
 
