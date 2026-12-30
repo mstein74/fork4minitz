@@ -24,6 +24,12 @@ function add() {
       </span>
       <span v-else-if="!topic.isOpen" class="chip">erledigt</span>
     </div>
+    <div v-if="topic.note || editable" class="explanation" :class="{ noprint: !topic.note }">
+      <Explanation
+        label="Erläuterung zum Thema" :value="topic.note ?? ''" :editable="editable"
+        @save="note => emit('action', { type: 'updateTopic', topicId: topic.id, title: topic.title, isOpen: topic.isOpen, note })"
+      />
+    </div>
     <ItemRow
       v-for="item in topic.items" :key="item.id" :item="item" :members="members" :editable="editable"
       @save="values => emit('action', { type: 'updateItem', itemId: item.id, ...values })"

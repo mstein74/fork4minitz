@@ -10,7 +10,7 @@ export type ItemView = {
   done: boolean
   isNew: boolean
 }
-export type TopicView = { id: string, title: string, isOpen: boolean, isNew: boolean, items: ItemView[] }
+export type TopicView = { id: string, title: string, note?: string, isOpen: boolean, isNew: boolean, items: ItemView[] }
 export type ParticipantView = Person & { present: boolean, keeper: boolean }
 export type MinuteView = {
   id: string
@@ -18,11 +18,13 @@ export type MinuteView = {
   startTime: string
   endTime: string
   note: string
+  // fehlt in Protokollen, die vor Einführung der Erläuterung abgeschlossen wurden
+  seriesNote?: string
   participants: ParticipantView[]
   topics: TopicView[]
 }
 
-type TopicRow = { id: string, title: string, isOpen: boolean, createdInMinute: string }
+type TopicRow = { id: string, title: string, note?: string, isOpen: boolean, createdInMinute: string }
 type ItemRow = {
   id: string
   topicId: string
@@ -48,6 +50,7 @@ export function buildAgenda(minuteId: string, topics: TopicRow[], items: ItemRow
     return [{
       id: topic.id,
       title: topic.title,
+      note: topic.note ?? '',
       isOpen: topic.isOpen,
       isNew,
       items: own.map(({ id, kind, text, assignee, due, done, createdInMinute }) =>

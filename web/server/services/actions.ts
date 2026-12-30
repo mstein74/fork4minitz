@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
-import { items, minutes, participants, seriesMembers, topics } from '../db/schema'
+import { items, meetingSeries, minutes, participants, seriesMembers, topics } from '../db/schema'
 import { notFound, requireRole, type Db, type Tx } from './access'
 import { draftView } from './view'
 
@@ -9,9 +9,10 @@ const time = z.union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$
 
 export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setHead'), note: z.string().max(5000), startTime: time, endTime: time }),
+  z.object({ type: z.literal('setSeriesNote'), note: z.string().max(5000) }),
   z.object({ type: z.literal('setParticipant'), userId: z.string(), present: z.boolean(), keeper: z.boolean() }),
   z.object({ type: z.literal('addTopic'), title: text(200) }),
-  z.object({ type: z.literal('updateTopic'), topicId: z.uuid(), title: text(200), isOpen: z.boolean() }),
+  z.object({ type: z.literal('updateTopic'), topicId: z.uuid(), title: text(200), isOpen: z.boolean(), note: z.string().max(5000).optional() }),
   z.object({ type: z.literal('deleteTopic'), topicId: z.uuid() }),
   z.object({ type: z.literal('addItem'), topicId: z.uuid(), kind: z.enum(['info', 'task']), text: text(5000), assigneeId: z.string().nullable(), due: z.iso.date().nullable() }),
   z.object({ type: z.literal('updateItem'), itemId: z.uuid(), text: text(5000), assigneeId: z.string().nullable(), due: z.iso.date().nullable(), done: z.boolean() }),
@@ -64,6 +65,9 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         await tx.update(minutes).set({ note, startTime, endTime }).where(eq(minutes.id, minute.id))
         break
       }
+      case 'setSeriesNote':
+        await tx.update(meetingSeries).set({ note: action.note }).where(eq(meetingSeries.id, minute.seriesId))
+        break
       case 'setParticipant':
         await tx.update(participants).set({ present: action.present, keeper: action.keeper })
           .where(and(eq(participants.minuteId, minute.id), eq(participants.userId, action.userId)))
@@ -73,7 +77,7 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         break
       case 'updateTopic':
         await topicOf(tx, minute.seriesId, action.topicId)
-        await tx.update(topics).set({ title: action.title, isOpen: action.isOpen }).where(eq(topics.id, action.topicId))
+        await tx.update(topics).set({ title: action.title, isOpen: action.isOpen, note: action.note }).where(eq(topics.id, action.topicId))
         break
       case 'deleteTopic': {
         const topic = await topicOf(tx, minute.seriesId, action.topicId)

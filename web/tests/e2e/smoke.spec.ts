@@ -60,6 +60,14 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
 
   await page.getByLabel('Neues Thema').fill('Thema <eins>')
   await page.getByRole('button', { name: '+ Thema hinzufügen' }).click()
+  await page.getByRole('button', { name: '+ Erläuterung zur Serie' }).click()
+  await page.getByLabel('Erläuterung zur Serie').fill('Gilt für jede Sitzung')
+  await page.getByRole('button', { name: 'Speichern', exact: true }).first().click()
+  await expect(page.getByText('Gilt für jede Sitzung')).toBeVisible()
+  await page.getByRole('button', { name: '+ Erläuterung zum Thema' }).click()
+  await page.getByLabel('Erläuterung zum Thema').fill('Hintergrund zum Thema')
+  await page.locator('.explanation').getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByText('Hintergrund zum Thema')).toBeVisible()
   await page.getByRole('button', { name: '+ Information' }).click()
   await page.getByLabel('Neue Information').fill('Nur heute wichtig')
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
@@ -87,6 +95,8 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await expect(page.getByRole('heading', { name: 'Protokoll vom 19. Januar 2027' })).toBeVisible()
   await expect(page.getByText(`Aufgabe für ${series}`).first()).toBeVisible()
   await expect(page.getByText('Nur heute wichtig')).toHaveCount(0)
+  await expect(page.getByText('Gilt für jede Sitzung')).toBeVisible()
+  await expect(page.getByText('Hintergrund zum Thema')).toBeVisible()
 
   await page.getByRole('link', { name: 'Start' }).click()
   // erst wenn die Startseite steht: die Protokollseite hat eine gleich benannte Checkbox

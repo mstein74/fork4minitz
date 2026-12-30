@@ -57,8 +57,14 @@ const printPage = () => window.print()
     <p v-if="message" role="alert" class="error">{{ message }}</p>
     <div class="columns inner">
       <div class="main">
+        <div v-if="data.view.seriesNote || editable" class="card stack" :class="{ noprint: !data.view.seriesNote }">
+          <Explanation
+            label="Erläuterung zur Serie" :value="data.view.seriesNote ?? ''" :editable="editable"
+            @save="note => run({ type: 'setSeriesNote', note })"
+          />
+        </div>
         <form v-if="editable" class="card note stack" @submit.prevent="run({ type: 'setHead', ...head })">
-          <label>Gesamtnotiz <textarea v-model="head.note" rows="2" /></label>
+          <label>Gesamtnotiz (nur dieses Protokoll) <textarea v-model="head.note" rows="2" /></label>
           <span class="actions">
             <label>Beginn <input v-model="head.startTime" type="time"></label>
             <label>Ende <input v-model="head.endTime" type="time"></label>

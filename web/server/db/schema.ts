@@ -11,6 +11,8 @@ export const meetingSeries = pgTable('meeting_series', {
   id: uuid().primaryKey().defaultRandom(),
   project: text().notNull(),
   name: text().notNull(),
+  // Dauerhafte Erläuterung, erscheint in jedem Protokoll der Serie
+  note: text().notNull().default(''),
   createdAt: createdAt(),
 })
 
@@ -49,6 +51,7 @@ export const topics = pgTable('topics', {
   id: uuid().primaryKey().defaultRandom(),
   seriesId: uuid('series_id').notNull().references(() => meetingSeries.id, { onDelete: 'cascade' }),
   title: text().notNull(),
+  note: text().notNull().default(''),
   isOpen: boolean('is_open').notNull().default(true),
   createdInMinute: uuid('created_in_minute').notNull().references(() => minutes.id, { onDelete: 'cascade' }),
   position: integer().generatedAlwaysAsIdentity(),
