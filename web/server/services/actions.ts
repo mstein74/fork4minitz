@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, max } from 'drizzle-orm'
 import { z } from 'zod'
 import { items, meetingSeries, minutes, participants, seriesMembers, topics } from '../db/schema'
 import { notFound, requireRole, type Db, type Tx } from './access'
@@ -17,6 +17,9 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('addItem'), topicId: z.uuid(), kind: z.enum(['info', 'task']), text: text(5000), assigneeId: z.string().nullable(), due: z.iso.date().nullable() }),
   z.object({ type: z.literal('updateItem'), itemId: z.uuid(), text: text(5000), assigneeId: z.string().nullable(), due: z.iso.date().nullable(), done: z.boolean() }),
   z.object({ type: z.literal('deleteItem'), itemId: z.uuid() }),
+  // Reihenfolge: die sichtbaren Einträge in der neuen Abfolge
+  z.object({ type: z.literal('sortTopics'), topicIds: z.array(z.uuid()).max(500) }),
+  z.object({ type: z.literal('moveItem'), itemId: z.uuid(), topicId: z.uuid(), itemIds: z.array(z.uuid()).max(500) }),
   z.object({ type: z.literal('finalize') }),
   z.object({ type: z.literal('reopen') }),
   z.object({ type: z.literal('delete') }),
@@ -72,9 +75,11 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         await tx.update(participants).set({ present: action.present, keeper: action.keeper })
           .where(and(eq(participants.minuteId, minute.id), eq(participants.userId, action.userId)))
         break
-      case 'addTopic':
-        await tx.insert(topics).values({ seriesId: minute.seriesId, title: action.title, createdInMinute: minute.id })
+      case 'addTopic': {
+        const [last] = await tx.select({ sort: max(topics.sort) }).from(topics).where(eq(topics.seriesId, minute.seriesId))
+        await tx.insert(topics).values({ seriesId: minute.seriesId, title: action.title, createdInMinute: minute.id, sort: (last?.sort ?? 0) + 1 })
         break
+      }
       case 'updateTopic':
         await topicOf(tx, minute.seriesId, action.topicId)
         await tx.update(topics).set({ title: action.title, isOpen: action.isOpen, note: action.note }).where(eq(topics.id, action.topicId))
@@ -89,7 +94,8 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         await topicOf(tx, minute.seriesId, action.topicId)
         await checkAssignee(tx, minute.seriesId, action.assigneeId)
         const { topicId, kind, text, assigneeId, due } = action
-        await tx.insert(items).values({ topicId, kind, text, assigneeId, due, createdInMinute: minute.id })
+        const [last] = await tx.select({ sort: max(items.sort) }).from(items).where(eq(items.topicId, topicId))
+        await tx.insert(items).values({ topicId, kind, text, assigneeId, due, createdInMinute: minute.id, sort: (last?.sort ?? 0) + 1 })
         break
       }
       case 'updateItem': {
@@ -104,6 +110,27 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         const item = await itemOf(tx, minute.seriesId, action.itemId)
         if (item.createdInMinute !== minute.id) throw conflict('Ältere Einträge bleiben für die Historie erhalten')
         await tx.delete(items).where(eq(items.id, item.id))
+        break
+      }
+      case 'sortTopics': {
+        const own = await tx.select({ id: topics.id }).from(topics)
+          .where(and(eq(topics.seriesId, minute.seriesId), inArray(topics.id, action.topicIds)))
+        if (own.length !== action.topicIds.length) throw notFound()
+        for (const [sort, id] of action.topicIds.entries()) {
+          await tx.update(topics).set({ sort: sort + 1 }).where(eq(topics.id, id))
+        }
+        break
+      }
+      case 'moveItem': {
+        const item = await itemOf(tx, minute.seriesId, action.itemId)
+        await topicOf(tx, minute.seriesId, action.topicId)
+        await tx.update(items).set({ topicId: action.topicId }).where(eq(items.id, item.id))
+        const own = await tx.select({ id: items.id }).from(items)
+          .where(and(eq(items.topicId, action.topicId), inArray(items.id, action.itemIds)))
+        if (own.length !== action.itemIds.length || !action.itemIds.includes(item.id)) throw notFound()
+        for (const [sort, id] of action.itemIds.entries()) {
+          await tx.update(items).set({ sort: sort + 1 }).where(eq(items.id, id))
+        }
         break
       }
       case 'finalize': {

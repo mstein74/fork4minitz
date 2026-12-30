@@ -77,6 +77,28 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(page.getByText('Nur heute wichtig')).toBeVisible()
 
+  // Reihenfolge: zweites Thema anlegen, per Tastatur nach oben, Aufgabe per Maus hineinziehen
+  await page.getByLabel('Neues Thema').fill('Zweites')
+  await page.getByRole('button', { name: '+ Thema hinzufügen' }).click()
+  await page.getByRole('button', { name: 'Thema nach oben: Zweites' }).click()
+  const agenda = page.getByRole('navigation', { name: 'Tagesordnung' }).getByRole('link')
+  await expect(agenda).toHaveText(['Zweites', 'Thema <eins>'])
+
+  const task = page.locator('.item', { hasText: `Aufgabe für ${series}` })
+  const from = (await task.locator('.item-grip').boundingBox())!
+  const to = (await page.locator('section[aria-label="Zweites"] .items').boundingBox())!
+  await page.mouse.move(from.x + 3, from.y + 3)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 20 })
+  await page.mouse.up()
+  await expect(page.locator('section[aria-label="Zweites"]').getByText(`Aufgabe für ${series}`)).toBeVisible()
+  await page.reload()
+  await expect(page.locator('section[aria-label="Zweites"]').getByText(`Aufgabe für ${series}`)).toBeVisible()
+
+  // Sprungmarke
+  await agenda.filter({ hasText: 'Thema <eins>' }).click()
+  await expect(page).toHaveURL(/#thema-/)
+
   await page.getByRole('button', { name: 'Protokoll abschließen' }).click()
   await expect(page.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Aufgabe' })).toHaveCount(0)

@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import type { ItemView, Person } from '#shared/minutes'
 
-const props = defineProps<{ item: ItemView, members: Person[], editable: boolean }>()
-const emit = defineEmits<{ save: [item: { text: string, assigneeId: string | null, due: string | null, done: boolean }], remove: [] }>()
+const props = defineProps<{
+  item: ItemView
+  members: Person[]
+  editable: boolean
+  topics: { id: string, title: string }[]
+  topicId: string
+  first: boolean
+  last: boolean
+}>()
+const emit = defineEmits<{ save: [item: { text: string, assigneeId: string | null, due: string | null, done: boolean }], remove: [], shift: [step: -1 | 1], move: [topicId: string] }>()
 const editing = ref(false)
-const draft = reactive({ text: '', assigneeId: '', due: '' })
+const draft = reactive({ text: '', assigneeId: '', due: '', topicId: '' })
 
 function edit() {
-  Object.assign(draft, { text: props.item.text, assigneeId: props.item.assignee?.id ?? '', due: props.item.due ?? '' })
+  Object.assign(draft, { text: props.item.text, assigneeId: props.item.assignee?.id ?? '', due: props.item.due ?? '', topicId: props.topicId })
   editing.value = true
 }
 
@@ -15,12 +23,15 @@ function save(done = props.item.done) {
   emit('save', editing.value
     ? { text: draft.text, assigneeId: draft.assigneeId || null, due: draft.due || null, done }
     : { text: props.item.text, assigneeId: props.item.assignee?.id ?? null, due: props.item.due, done })
+  if (editing.value && draft.topicId !== props.topicId) emit('move', draft.topicId)
   editing.value = false
 }
 </script>
 
 <template>
-  <div class="item">
+  <div class="item" :data-id="item.id">
+    <span v-if="editable" class="grip item-grip noprint" title="Ziehen, auch in ein anderes Thema" aria-hidden="true">⠿</span>
+    <span v-else />
     <input v-if="item.kind === 'task'" type="checkbox" :checked="item.done" :disabled="!editable" :aria-label="`Erledigt: ${item.text}`" @change="save(!item.done)">
     <span v-else />
     <form v-if="editing" class="stack" @submit.prevent="save()">
@@ -34,6 +45,11 @@ function save(done = props.item.done) {
         </label>
         <label>Fällig am <input v-model="draft.due" type="date"></label>
       </template>
+      <label v-if="topics.length > 1">Thema
+        <select v-model="draft.topicId">
+          <option v-for="t in topics" :key="t.id" :value="t.id">{{ t.title }}</option>
+        </select>
+      </label>
       <span class="actions"><button class="primary">Speichern</button><button type="button" @click="editing = false">Abbrechen</button></span>
     </form>
     <div v-else>
@@ -43,10 +59,12 @@ function save(done = props.item.done) {
     </div>
     <div class="muted side">
       <template v-if="item.kind === 'task'">{{ item.assignee?.name ?? 'nicht zugewiesen' }}<br><template v-if="item.due">bis {{ shortDate(item.due) }}</template></template>
-      <template v-if="editable && !editing">
-        <br><button type="button" class="link" :aria-label="`Bearbeiten: ${item.text}`" @click="edit">Bearbeiten</button>
-        <button v-if="item.isNew" type="button" class="link" :aria-label="`Löschen: ${item.text}`" @click="emit('remove')">Löschen</button>
-      </template>
+      <span v-if="editable && !editing" class="tools noprint">
+        <button type="button" class="icon" :disabled="first" :aria-label="`Nach oben: ${item.text}`" @click="emit('shift', -1)">↑</button>
+        <button type="button" class="icon" :disabled="last" :aria-label="`Nach unten: ${item.text}`" @click="emit('shift', 1)">↓</button>
+        <button type="button" class="icon" title="Bearbeiten" :aria-label="`Bearbeiten: ${item.text}`" @click="edit">✎</button>
+        <button v-if="item.isNew" type="button" class="icon" title="Löschen" :aria-label="`Löschen: ${item.text}`" @click="emit('remove')">✕</button>
+      </span>
     </div>
   </div>
 </template>

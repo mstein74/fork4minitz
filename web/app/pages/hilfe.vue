@@ -11,6 +11,10 @@
       <li>„Protokoll abschließen“. Danach ist es nicht mehr änderbar.</li>
     </ol>
 
+    <h2>Tagesordnung und Reihenfolge</h2>
+    <p>Oben im Protokoll steht die Tagesordnung. Ein Klick springt zum Thema.</p>
+    <p>Die Moderation kann Themen, Informationen und Aufgaben am Griff ⠿ mit Maus oder Finger ziehen, Einträge auch in ein anderes Thema. Ohne Maus gehen die Pfeile ↑ ↓, und beim Bearbeiten lässt sich das Thema wechseln. Die Reihenfolge gilt auch für die folgenden Protokolle.</p>
+
     <h2>Was wird wohin übernommen?</h2>
     <table>
       <thead><tr><th>Inhalt</th><th>Gilt für</th><th>Im nächsten Protokoll</th></tr></thead>

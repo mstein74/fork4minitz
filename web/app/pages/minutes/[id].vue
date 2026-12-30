@@ -36,11 +36,23 @@ function confirmRun(question: string, action: Action) {
 }
 
 const printPage = () => window.print()
+
+const topicList = ref<HTMLElement>()
+const topicIds = () => data.value!.view.topics.map(t => t.id)
+
+function sortTopic(id: string, index: number) {
+  const ids = topicIds().filter(other => other !== id)
+  ids.splice(index, 0, id)
+  if (ids.join() !== topicIds().join()) run({ type: 'sortTopics', topicIds: ids })
+}
+useSortable(topicList, () => editable.value, 'topics', ({ id, index }) => sortTopic(id, index))
+
+const count = (items: { kind: string }[], kind: string) => items.filter(i => i.kind === kind).length
 </script>
 
 <template>
   <main v-if="data">
-    <div class="row">
+    <div class="row toolbar">
       <div>
         <p class="muted">{{ data.series.project }} · <NuxtLink :to="`/series/${data.series.id}`">{{ data.series.name }}</NuxtLink></p>
         <h1>Protokoll vom {{ longDate(data.view.date) }}</h1>
@@ -57,6 +69,18 @@ const printPage = () => window.print()
     <p v-if="message" role="alert" class="error">{{ message }}</p>
     <div class="columns inner">
       <div class="main">
+        <nav v-if="data.view.topics.length" id="tagesordnung" class="card agenda" aria-labelledby="agenda-title">
+          <h2 id="agenda-title">Tagesordnung</h2>
+          <ol>
+            <li v-for="topic in data.view.topics" :key="topic.id">
+              <a :href="`#thema-${topic.id}`">{{ topic.title }}</a>
+              <span class="muted">
+                <template v-if="count(topic.items, 'info')"> · {{ count(topic.items, 'info') }} Info</template>
+                <template v-if="count(topic.items, 'task')"> · {{ count(topic.items, 'task') }} Aufg.</template>
+              </span>
+            </li>
+          </ol>
+        </nav>
         <div v-if="data.view.seriesNote || editable" class="card stack" :class="{ noprint: !data.view.seriesNote }">
           <Explanation
             label="Erläuterung zur Serie" :value="data.view.seriesNote ?? ''" :editable="editable"
@@ -72,7 +96,12 @@ const printPage = () => window.print()
           </span>
         </form>
         <div v-else-if="data.view.note" class="card note"><strong>Gesamtnotiz</strong><p class="text">{{ data.view.note }}</p></div>
-        <TopicCard v-for="(topic, i) in data.view.topics" :key="topic.id" :topic="topic" :number="i + 1" :members="data.members" :editable="editable" @action="run" />
+        <div ref="topicList" class="topics">
+          <TopicCard
+            v-for="(topic, i) in data.view.topics" :key="topic.id" :topic="topic" :number="i + 1" :topics="data.view.topics"
+            :members="data.members" :editable="editable" @action="run" @shift="step => sortTopic(topic.id, i + step)"
+          />
+        </div>
         <form v-if="editable" class="card actions" @submit.prevent="addTopic">
           <label>Neues Thema <input v-model="title" required maxlength="200"></label>
           <button class="primary">+ Thema hinzufügen</button>

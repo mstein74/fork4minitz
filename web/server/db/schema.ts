@@ -54,6 +54,8 @@ export const topics = pgTable('topics', {
   note: text().notNull().default(''),
   isOpen: boolean('is_open').notNull().default(true),
   createdInMinute: uuid('created_in_minute').notNull().references(() => minutes.id, { onDelete: 'cascade' }),
+  // Reihenfolge per Drag & Drop; bei Gleichstand zählt die Anlagereihenfolge
+  sort: integer().notNull().default(0),
   position: integer().generatedAlwaysAsIdentity(),
 }, t => [index('topics_series').on(t.seriesId)])
 
@@ -68,5 +70,6 @@ export const items = pgTable('items', {
   // null bei erledigten Aufgaben: zwischen zwei Sitzungen erledigt
   doneInMinute: uuid('done_in_minute').references(() => minutes.id, { onDelete: 'set null' }),
   createdInMinute: uuid('created_in_minute').notNull().references(() => minutes.id, { onDelete: 'cascade' }),
+  sort: integer().notNull().default(0),
   position: integer().generatedAlwaysAsIdentity(),
 }, t => [index('items_topic').on(t.topicId), index('items_assignee').on(t.assigneeId)])
