@@ -2,6 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { items, minutes, topics } from '../../../db/schema'
 import { notFound, parseId, requireRole } from '../../../services/access'
 import { requireUser } from '../../../utils/auth'
+import { publish } from '../../../utils/bus'
 import { useDb } from '../../../utils/db'
 
 export default defineEventHandler(async (event) => {
@@ -14,6 +15,7 @@ export default defineEventHandler(async (event) => {
     if (!row) throw notFound()
     await requireRole(tx, row.seriesId, user.id)
     if (row.item.done) return
+    await publish(tx, { kind: 'changed', seriesId: row.seriesId })
     // Sperre wie beim Abschluss; ohne Entwurf gilt die Aufgabe als zwischen den Sitzungen erledigt
     const [draft] = await tx.select({ id: minutes.id }).from(minutes)
       .where(and(eq(minutes.seriesId, row.seriesId), isNull(minutes.finalizedAt))).for('update')

@@ -5,6 +5,7 @@ import type { Action } from '~~/server/services/actions'
 const props = defineProps<{ topic: TopicView, number: number, topics: TopicView[], members: Person[], editable: boolean }>()
 const emit = defineEmits<{ action: [action: Action], shift: [step: -1 | 1] }>()
 const list = ref<HTMLElement>()
+const run = useRun()
 
 const itemIds = (topic: TopicView) => topic.items.map(i => i.id)
 
@@ -51,22 +52,21 @@ function add() {
       <span v-if="editable" class="actions noprint">
         <button type="button" class="icon" :disabled="number === 1" :aria-label="`Thema nach oben: ${topic.title}`" @click="emit('shift', -1)">↑</button>
         <button type="button" class="icon" :disabled="number === topics.length" :aria-label="`Thema nach unten: ${topic.title}`" @click="emit('shift', 1)">↓</button>
-        <label class="check"><input type="checkbox" :checked="!topic.isOpen" @change="emit('action', { type: 'updateTopic', topicId: topic.id, title: topic.title, isOpen: !topic.isOpen })"> Thema erledigt</label>
+        <label class="check"><input type="checkbox" :checked="!topic.isOpen" @change="emit('action', { type: 'updateTopic', topicId: topic.id, isOpen: !topic.isOpen })"> Thema erledigt</label>
         <button v-if="topic.isNew" type="button" class="link" @click="emit('action', { type: 'deleteTopic', topicId: topic.id })">Thema löschen</button>
       </span>
       <span v-else-if="!topic.isOpen" class="chip">erledigt</span>
     </div>
     <div v-if="topic.note || editable" class="explanation" :class="{ noprint: !topic.note }">
       <Explanation
-        label="Erläuterung zum Thema" :value="topic.note ?? ''" :editable="editable"
-        @save="note => emit('action', { type: 'updateTopic', topicId: topic.id, title: topic.title, isOpen: topic.isOpen, note })"
+        label="Erläuterung zum Thema" :value="topic.note ?? ''" :editable="editable" :edit-key="topic.id"
+        :save="(note, base) => run({ type: 'updateTopic', topicId: topic.id, note, base: { note: base } })"
       />
     </div>
     <div ref="list" class="items" :data-id="topic.id">
       <ItemRow
         v-for="(item, i) in topic.items" :key="item.id" :item="item" :members="members" :editable="editable"
         :topics="topics" :topic-id="topic.id" :first="i === 0" :last="i === topic.items.length - 1"
-        @save="values => emit('action', { type: 'updateItem', itemId: item.id, ...values })"
         @remove="emit('action', { type: 'deleteItem', itemId: item.id })"
         @shift="step => shiftItem(item.id, step)"
         @move="topicId => moveTo(item.id, topicId)"

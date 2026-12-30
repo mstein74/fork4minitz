@@ -69,6 +69,20 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  seed-second:
+    <<: *hardening
+    profiles: [test]
+    image: ${APP_IMAGE:-protokolle-web:dev}
+    pull_policy: never
+    command: ["user.mjs"]
+    environment:
+      <<: *pg-env
+      USER_EMAIL: e2e-zwei@example.test
+      USER_NAME: E2E Zwei
+      USER_PASSWORD: ${E2E_PASSWORD:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   # Tests laufen komplett im Container: docker compose run --rm unit | e2e
   unit:
     profiles: [test]
@@ -97,6 +111,7 @@ services:
     depends_on:
       web: { condition: service_healthy }
       seed: { condition: service_completed_successfully }
+      seed-second: { condition: service_completed_successfully }
 
 volumes:
   pgdata:

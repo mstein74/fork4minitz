@@ -1,29 +1,62 @@
 <script setup lang="ts">
 import type { Action } from '~~/server/services/actions'
+import type { SaveResult } from '~/composables/useEditor'
 
 const route = useRoute()
-const { data, error, refresh } = await useFetch(`/api/minutes/${route.params.id}`)
+const { data, error } = await useFetch(`/api/minutes/${route.params.id}`)
 if (error.value) throw createError({ statusCode: error.value.statusCode, statusMessage: 'Protokoll nicht gefunden', fatal: true })
 const { $csrfFetch } = useNuxtApp()
 const message = ref('')
 const title = ref('')
-const head = reactive({ note: '', startTime: '', endTime: '' })
-watch(() => data.value?.view, (view) => {
-  if (view) Object.assign(head, { note: view.note, startTime: view.startTime, endTime: view.endTime })
-}, { immediate: true })
+const seriesId = data.value!.series.id
+
+// Neu laden, ohne die Seite bei einem Fehler zu leeren; nur die jüngste Antwort zählt
+let loads = 0
+async function reload() {
+  if (dragging.active) return void setTimeout(reload, 300)
+  const load = ++loads
+  try {
+    const fresh = await $fetch(`/api/minutes/${route.params.id}`)
+    if (load === loads) data.value = fresh
+  }
+  catch (e) {
+    // inzwischen gelöscht oder Zugriff entzogen
+    if ((e as { statusCode?: number }).statusCode === 404) await navigateTo(`/series/${seriesId}`)
+  }
+}
+const { others, connected } = useLive(`/api/minutes/${route.params.id}/events`, reload)
+
+const head = useEditor(`head-${route.params.id}`, () => ({
+  note: data.value!.view.note, startTime: data.value!.view.startTime, endTime: data.value!.view.endTime,
+}))
+head.open()
+const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende' }
 
 const editable = computed(() => Boolean(data.value?.canEdit && !data.value.finalized))
 
-async function run(action: Action) {
+async function run(action: Action): Promise<SaveResult> {
   message.value = ''
+  let result: SaveResult = 'ok'
   try {
     await $csrfFetch(`/api/minutes/${route.params.id}`, { method: 'POST', body: action })
-    if (action.type === 'delete') return await navigateTo(`/series/${data.value!.series.id}`)
+    if (action.type === 'delete') {
+      await navigateTo(`/series/${seriesId}`)
+      return result
+    }
   }
   catch (e) {
-    message.value = (e as { statusMessage?: string }).statusMessage ?? 'Speichern hat nicht geklappt.'
+    const { statusCode, statusMessage } = e as { statusCode?: number, statusMessage?: string }
+    result = statusCode === 409 ? 'conflict' : 'error'
+    message.value = statusMessage ?? 'Speichern hat nicht geklappt.'
   }
-  await refresh()
+  await reload()
+  return result
+}
+provideRun(run)
+
+async function saveHead() {
+  const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base }))
+  if (result === 'ok') head.open()
 }
 
 async function addTopic() {
@@ -67,6 +100,8 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
       </span>
     </div>
     <p v-if="message" role="alert" class="error">{{ message }}</p>
+    <p v-if="!connected" role="status" class="error noprint">Keine Live-Verbindung. Falls der Hinweis bleibt, bitte die Seite neu laden.</p>
+    <p v-if="others.length" class="present noprint" role="status">Auch hier: <span v-for="name in others" :key="name" class="chip">{{ name }}</span></p>
     <div class="columns inner">
       <div class="main">
         <nav v-if="data.view.topics.length" id="tagesordnung" class="card agenda" aria-labelledby="agenda-title">
@@ -83,15 +118,19 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         </nav>
         <div v-if="data.view.seriesNote || editable" class="card stack" :class="{ noprint: !data.view.seriesNote }">
           <Explanation
-            label="Erläuterung zur Serie" :value="data.view.seriesNote ?? ''" :editable="editable"
-            @save="note => run({ type: 'setSeriesNote', note })"
+            label="Erläuterung zur Serie" :value="data.view.seriesNote ?? ''" :editable="editable" :edit-key="`series-${data.series.id}`"
+            :save="(note, base) => run({ type: 'setSeriesNote', note, base })"
           />
         </div>
-        <form v-if="editable" class="card note stack" @submit.prevent="run({ type: 'setHead', ...head })">
-          <label>Gesamtnotiz (nur dieses Protokoll) <textarea v-model="head.note" rows="2" /></label>
+        <form v-if="editable" class="card note stack" @submit.prevent="saveHead">
+          <label>Gesamtnotiz (nur dieses Protokoll) <textarea v-model="head.draft.value.note" rows="2" maxlength="5000" /></label>
+          <p v-if="head.outdated.value.length" class="remote" role="status">
+            Inzwischen gespeichert:
+            <span v-for="field in head.outdated.value" :key="field" class="text">{{ headLabels[field as keyof typeof headLabels] }}: {{ data.view[field as keyof typeof headLabels] || '(leer)' }}</span>
+          </p>
           <span class="actions">
-            <label>Beginn <input v-model="head.startTime" type="time"></label>
-            <label>Ende <input v-model="head.endTime" type="time"></label>
+            <label>Beginn <input v-model="head.draft.value.startTime" type="time"></label>
+            <label>Ende <input v-model="head.draft.value.endTime" type="time"></label>
             <button>Speichern</button>
           </span>
         </form>
@@ -112,10 +151,10 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
           <h2>Teilnehmende</h2>
           <div v-for="p in data.view.participants" :key="p.id" class="participant">
             <label class="check">
-              <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present, keeper: p.keeper })">
+              <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })">
               <span>{{ p.name }}<span v-if="p.keeper" class="muted"> (Protokollführung)</span></span>
             </label>
-            <button v-if="editable" type="button" class="link noprint" :aria-label="`Protokollführung: ${p.name}`" @click="run({ type: 'setParticipant', userId: p.id, present: p.present, keeper: !p.keeper })">
+            <button v-if="editable" type="button" class="link noprint" :aria-label="`Protokollführung: ${p.name}`" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })">
               {{ p.keeper ? 'Führung abgeben' : 'führt Protokoll' }}
             </button>
           </div>

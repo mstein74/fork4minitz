@@ -2,12 +2,15 @@ import { expect, test, type Page } from '@playwright/test'
 
 const password = process.env.E2E_PASSWORD ?? ''
 
-async function login(page: Page) {
+async function login(page: Page, email = 'e2e@example.test') {
   await page.goto('/login')
-  await page.getByLabel('E-Mail-Adresse').fill('e2e@example.test')
+  await page.getByLabel('E-Mail-Adresse').fill(email)
   await page.getByLabel('Passwort', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Anmelden' }).click()
-  await expect(page.getByRole('heading', { name: 'Sitzungsserien' })).toBeVisible()
+  // Die Anmeldung ist begrenzt (wenige Versuche je 10 Sekunden); der Test wartet, statt den Schutz abzuschalten
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Anmelden' }).click({ timeout: 1000 })
+    await expect(page.getByRole('heading', { name: 'Sitzungsserien' })).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 25_000 })
 }
 
 test('ohne Anmeldung gibt es keine Daten', async ({ page, request }) => {
@@ -126,4 +129,67 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByRole('checkbox', { name: new RegExp(`Aufgabe für ${series}`) }).click()
   await expect(page.getByRole('checkbox', { name: new RegExp(`Aufgabe für ${series}`) })).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
+  test.setTimeout(60_000)
+  const [first, second] = await Promise.all([browser.newContext(), browser.newContext()])
+  const a = await first.newPage()
+  const b = await second.newPage()
+  const series = `Gemeinsam ${Date.now()}`
+  await login(a)
+  await a.getByLabel('Projekt').fill('E2E')
+  await a.getByLabel('Name der Serie').fill(series)
+  await a.getByRole('button', { name: 'Serie anlegen' }).click()
+  await expect(a.getByRole('button', { name: 'Protokoll anlegen' })).toBeVisible()
+  const seriesId = a.url().split('/').pop()!
+  const token = await a.locator('meta[name="csrf-token"]').getAttribute('content')
+  const added = await a.evaluate(async ([id, csrf]) => (await fetch(`/api/series/${id}/members`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'csrf-token': csrf! },
+    body: JSON.stringify({ email: 'e2e-zwei@example.test', role: 'moderator' }),
+  })).status, [seriesId, token])
+  expect(added).toBe(200)
+  await a.reload()
+  await a.getByLabel('Datum der Sitzung').fill('2027-02-02')
+  await a.getByRole('button', { name: 'Protokoll anlegen' }).click()
+  await expect(a.getByRole('heading', { name: /Protokoll vom/ })).toBeVisible()
+
+  await login(b, 'e2e-zwei@example.test')
+  await b.goto(a.url())
+  await expect(a.getByText('Auch hier:')).toContainText('E2E Zwei')
+  await expect(b.getByText('Auch hier:')).toContainText('E2E Test')
+
+  // Neues erscheint ohne Neuladen beim anderen
+  await a.getByLabel('Neues Thema').fill('Live')
+  await a.getByRole('button', { name: '+ Thema hinzufügen' }).click()
+  await expect(b.getByRole('heading', { name: /Live/ })).toBeVisible()
+  await a.getByRole('button', { name: '+ Information' }).click()
+  await a.getByLabel('Neue Information').fill('Erster Stand')
+  await a.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
+  await expect(b.getByText('Erster Stand')).toBeVisible()
+
+  // Beide bearbeiten denselben Eintrag: die zweite Eingabe wird nicht überschrieben und überschreibt nicht unbemerkt
+  await a.getByRole('button', { name: 'Bearbeiten: Erster Stand' }).click()
+  await b.getByRole('button', { name: 'Bearbeiten: Erster Stand' }).click()
+  await a.locator('.item textarea').fill('Fassung A')
+  await b.locator('.item textarea').fill('Fassung B')
+  await a.locator('.item').getByRole('button', { name: 'Speichern' }).click()
+  await expect(b.locator('.remote')).toContainText('Fassung A')
+  await expect(b.locator('.item textarea')).toHaveValue('Fassung B')
+  await b.locator('.item').getByRole('button', { name: 'Speichern' }).click()
+  await expect(b.getByRole('alert')).toContainText('jemand anderes')
+  await expect(a.getByText('Fassung A')).toBeVisible()
+  await b.locator('.item').getByRole('button', { name: 'Speichern' }).click()
+  await expect(a.getByText('Fassung B')).toBeVisible()
+
+  // Die Gesamtnotiz folgt, solange man selbst nichts getippt hat
+  const noteA = a.getByLabel('Gesamtnotiz (nur dieses Protokoll)')
+  const noteB = b.getByLabel('Gesamtnotiz (nur dieses Protokoll)')
+  await noteA.fill('Notiz von A')
+  await a.locator('form.note').getByRole('button', { name: 'Speichern' }).click()
+  await expect(noteB).toHaveValue('Notiz von A')
+
+  await second.close()
+  await expect(a.getByText('Auch hier:')).toHaveCount(0)
+  await first.close()
 })

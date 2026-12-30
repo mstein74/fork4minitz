@@ -10,21 +10,40 @@ const props = defineProps<{
   first: boolean
   last: boolean
 }>()
-const emit = defineEmits<{ save: [item: { text: string, assigneeId: string | null, due: string | null, done: boolean }], remove: [], shift: [step: -1 | 1], move: [topicId: string] }>()
-const editing = ref(false)
-const draft = reactive({ text: '', assigneeId: '', due: '', topicId: '' })
-
-function edit() {
-  Object.assign(draft, { text: props.item.text, assigneeId: props.item.assignee?.id ?? '', due: props.item.due ?? '', topicId: props.topicId })
-  editing.value = true
+const emit = defineEmits<{ remove: [], shift: [step: -1 | 1], move: [topicId: string] }>()
+const run = useRun()
+const editor = useEditor(props.item.id, () => ({
+  text: props.item.text,
+  assigneeId: props.item.assignee?.id ?? '',
+  due: props.item.due ?? '',
+  topicId: props.topicId,
+}))
+const draft = editor.draft
+const labels: Record<string, () => string> = {
+  text: () => `Text: ${props.item.text}`,
+  assigneeId: () => `Zuständig: ${props.item.assignee?.name ?? 'niemand'}`,
+  due: () => `Fällig: ${props.item.due ? shortDate(props.item.due) : 'ohne Datum'}`,
+  topicId: () => `Thema: ${props.topics.find(t => t.id === props.topicId)?.title}`,
 }
 
-function save(done = props.item.done) {
-  emit('save', editing.value
-    ? { text: draft.text, assigneeId: draft.assigneeId || null, due: draft.due || null, done }
-    : { text: props.item.text, assigneeId: props.item.assignee?.id ?? null, due: props.item.due, done })
-  if (editing.value && draft.topicId !== props.topicId) emit('move', draft.topicId)
-  editing.value = false
+const toggle = () => run({ type: 'updateItem', itemId: props.item.id, done: !props.item.done })
+
+async function save() {
+  let target: string | undefined
+  const result = await editor.save(async ({ topicId, ...changes }, { topicId: _, ...base }) => {
+    target = topicId
+    if (!Object.keys(changes).length) return 'ok'
+    // leere Auswahl heißt in der Datenbank „nichts“
+    const clean = (fields: typeof changes) => ({
+      text: fields.text,
+      assigneeId: fields.assigneeId === undefined ? undefined : fields.assigneeId || null,
+      due: fields.due === undefined ? undefined : fields.due || null,
+    })
+    return run({ type: 'updateItem', itemId: props.item.id, ...clean(changes), base: clean(base) })
+  })
+  if (result !== 'ok') return
+  editor.close()
+  if (target) emit('move', target)
 }
 </script>
 
@@ -32,9 +51,9 @@ function save(done = props.item.done) {
   <div class="item" :data-id="item.id">
     <span v-if="editable" class="grip item-grip noprint" title="Ziehen, auch in ein anderes Thema" aria-hidden="true">⠿</span>
     <span v-else />
-    <input v-if="item.kind === 'task'" type="checkbox" :checked="item.done" :disabled="!editable" :aria-label="`Erledigt: ${item.text}`" @change="save(!item.done)">
+    <input v-if="item.kind === 'task'" type="checkbox" :checked="item.done" :disabled="!editable" :aria-label="`Erledigt: ${item.text}`" @change="toggle">
     <span v-else />
-    <form v-if="editing" class="stack" @submit.prevent="save()">
+    <form v-if="editor.editing.value && editable" class="stack" @submit.prevent="save">
       <label>Text <textarea v-model="draft.text" required rows="2" /></label>
       <template v-if="item.kind === 'task'">
         <label>Zuständig
@@ -50,7 +69,11 @@ function save(done = props.item.done) {
           <option v-for="t in topics" :key="t.id" :value="t.id">{{ t.title }}</option>
         </select>
       </label>
-      <span class="actions"><button class="primary">Speichern</button><button type="button" @click="editing = false">Abbrechen</button></span>
+      <p v-if="editor.outdated.value.length" class="remote" role="status">
+        Inzwischen gespeichert:
+        <span v-for="field in editor.outdated.value" :key="field" class="text">{{ labels[field]!() }}</span>
+      </p>
+      <span class="actions"><button class="primary">Speichern</button><button type="button" @click="editor.close()">Abbrechen</button></span>
     </form>
     <div v-else>
       <span class="text" :class="{ done: item.done }">{{ item.text }}</span><br>
@@ -59,10 +82,10 @@ function save(done = props.item.done) {
     </div>
     <div class="muted side">
       <template v-if="item.kind === 'task'">{{ item.assignee?.name ?? 'nicht zugewiesen' }}<br><template v-if="item.due">bis {{ shortDate(item.due) }}</template></template>
-      <span v-if="editable && !editing" class="tools noprint">
+      <span v-if="editable && !editor.editing.value" class="tools noprint">
         <button type="button" class="icon" :disabled="first" :aria-label="`Nach oben: ${item.text}`" @click="emit('shift', -1)">↑</button>
         <button type="button" class="icon" :disabled="last" :aria-label="`Nach unten: ${item.text}`" @click="emit('shift', 1)">↓</button>
-        <button type="button" class="icon" title="Bearbeiten" :aria-label="`Bearbeiten: ${item.text}`" @click="edit">✎</button>
+        <button type="button" class="icon" title="Bearbeiten" :aria-label="`Bearbeiten: ${item.text}`" @click="editor.open()">✎</button>
         <button v-if="item.isNew" type="button" class="icon" title="Löschen" :aria-label="`Löschen: ${item.text}`" @click="emit('remove')">✕</button>
       </span>
     </div>

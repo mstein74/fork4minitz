@@ -2,6 +2,9 @@ import Sortable from 'sortablejs'
 
 type Move = { id: string, from: string, to: string, index: number }
 
+// solange gezogen wird, darf sich die Liste nicht unter dem Finger ändern
+export const dragging = { active: false }
+
 // Macht eine Liste ziehbar. Vue bleibt Herr über das DOM: die Verschiebung wird sofort
 // zurückgenommen und erst durch die neuen Daten vom Server sichtbar.
 export function useSortable(list: Ref<HTMLElement | undefined>, enabled: () => boolean, group: 'topics' | 'items', onMove: (move: Move) => void) {
@@ -18,8 +21,12 @@ export function useSortable(list: Ref<HTMLElement | undefined>, enabled: () => b
       animation: 150,
       // gleiches Verhalten in allen Browsern und auf Touch-Geräten
       forceFallback: true,
-      onStart: event => next = event.item.nextSibling,
+      onStart: (event) => {
+        dragging.active = true
+        next = event.item.nextSibling
+      },
       onEnd: ({ item, from, to, newIndex }) => {
+        dragging.active = false
         from.insertBefore(item, next)
         if (newIndex === undefined) return
         onMove({ id: item.dataset.id!, from: from.dataset.id ?? '', to: to.dataset.id ?? '', index: newIndex })

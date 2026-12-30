@@ -15,6 +15,11 @@
     <p>Oben im Protokoll steht die Tagesordnung. Ein Klick springt zum Thema.</p>
     <p>Die Moderation kann Themen, Informationen und Aufgaben am Griff ⠿ mit Maus oder Finger ziehen, Einträge auch in ein anderes Thema. Ohne Maus gehen die Pfeile ↑ ↓, und beim Bearbeiten lässt sich das Thema wechseln. Die Reihenfolge gilt auch für die folgenden Protokolle.</p>
 
+    <h2>Gemeinsam bearbeiten</h2>
+    <p>Alle mit der Rolle Moderation können gleichzeitig am selben Entwurf arbeiten. Gespeichertes erscheint bei allen sofort, und unter der Überschrift steht, wer das Protokoll noch offen hat.</p>
+    <p>Eine begonnene Eingabe wird dabei nicht überschrieben. Hat jemand anderes dasselbe Feld inzwischen gespeichert, siehst du dessen Stand unter deiner Eingabe. Du kannst abbrechen, deinen Text anpassen oder mit erneutem „Speichern“ überschreiben.</p>
+    <p>Sichtbar wird eine Eingabe erst mit „Speichern“, nicht schon beim Tippen.</p>
+
     <h2>Was wird wohin übernommen?</h2>
     <table>
       <thead><tr><th>Inhalt</th><th>Gilt für</th><th>Im nächsten Protokoll</th></tr></thead>
@@ -50,7 +55,5 @@
     <h2>Meine Aufgaben</h2>
     <p>Die Startseite zeigt alle offenen Aufgaben, die dir zugewiesen sind. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>
 
-    <h2>Gleichzeitiges Bearbeiten</h2>
-    <p>Die Seite aktualisiert sich noch nicht von selbst. Bitte lasst ein Protokoll nur von einer Person bearbeiten, sonst überschreibt die letzte Speicherung die vorherige.</p>
   </main>
 </template>
