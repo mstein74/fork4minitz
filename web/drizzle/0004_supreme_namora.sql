@@ -1,0 +1,1 @@
+ALTER TABLE "minutes" ADD COLUMN "guests" text DEFAULT '' NOT NULL;

@@ -79,6 +79,10 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByLabel('Zuständig').selectOption({ label: 'E2E Test' })
   await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click()
   await expect(page.getByText('Nur heute wichtig')).toBeVisible()
+  await page.getByLabel('Gäste (ein Name je Zeile)').fill('Gast Eins')
+  await page.getByRole('button', { name: 'Gäste speichern' }).click()
+  await page.reload()
+  await expect(page.getByLabel('Gäste (ein Name je Zeile)')).toHaveValue('Gast Eins')
 
   // Reihenfolge: zweites Thema anlegen, per Tastatur nach oben, Aufgabe per Maus hineinziehen
   await page.getByLabel('Neues Thema').fill('Zweites')
@@ -105,6 +109,7 @@ test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ 
   await page.getByRole('button', { name: 'Protokoll abschließen' }).click()
   await expect(page.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible()
   await expect(page.getByRole('button', { name: '+ Aufgabe' })).toHaveCount(0)
+  await expect(page.getByText('Gast Eins')).toBeVisible()
   // Änderungen an abgeschlossenen Protokollen lehnt auch der Server ab
   const id = page.url().split('/').pop()!
   const token = await page.locator('meta[name="csrf-token"]').getAttribute('content')

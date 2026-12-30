@@ -26,6 +26,8 @@ export const minutes = pgTable('minutes', {
   id: uuid().primaryKey().defaultRandom(),
   seriesId: uuid('series_id').notNull().references(() => meetingSeries.id, { onDelete: 'cascade' }),
   date: date().notNull(),
+  // Personen ohne Konto, ein Name je Zeile; gilt nur für dieses Protokoll
+  guests: text().notNull().default(''),
   startTime: text('start_time').notNull().default(''),
   endTime: text('end_time').notNull().default(''),
   note: text().notNull().default(''),

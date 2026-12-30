@@ -30,6 +30,9 @@ const head = useEditor(`head-${route.params.id}`, () => ({
   note: data.value!.view.note, startTime: data.value!.view.startTime, endTime: data.value!.view.endTime,
 }))
 head.open()
+const guests = useEditor(`guests-${route.params.id}`, () => ({ guests: data.value!.view.guests ?? '' }))
+guests.open()
+
 const headLabels = { note: 'Gesamtnotiz', startTime: 'Beginn', endTime: 'Ende' }
 
 const editable = computed(() => Boolean(data.value?.canEdit && !data.value.finalized))
@@ -57,6 +60,11 @@ provideRun(run)
 async function saveHead() {
   const result = await head.save((changes, base) => run({ type: 'setHead', ...changes, base }))
   if (result === 'ok') head.open()
+}
+
+async function saveGuests() {
+  const result = await guests.save((changes, base) => run({ type: 'setHead', ...changes, base }))
+  if (result === 'ok') guests.open()
 }
 
 async function addTopic() {
@@ -159,6 +167,12 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
               {{ p.keeper ? 'Führung abgeben' : 'führt Protokoll' }}
             </button>
           </div>
+          <form v-if="editable" class="stack guests" @submit.prevent="saveGuests">
+            <label>Gäste (ein Name je Zeile) <textarea v-model="guests.draft.value.guests" rows="2" maxlength="2000" /></label>
+            <p v-if="guests.outdated.value.length" class="remote" role="status">Inzwischen gespeichert: <span class="text">{{ data.view.guests || '(leer)' }}</span></p>
+            <span class="actions noprint"><button>Gäste speichern</button></span>
+          </form>
+          <div v-else-if="data.view.guests" class="guests"><strong>Gäste</strong><p class="text">{{ data.view.guests }}</p></div>
         </div>
         <div v-if="data.others.length" class="card noprint">
           <h2>Weitere Protokolle</h2>

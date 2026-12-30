@@ -11,8 +11,8 @@ const time = z.union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$
 export const actionSchema = z.discriminatedUnion('type', [
   // Änderungen nennen nur die geänderten Felder. `base` ist der Stand, auf dem die Eingabe
   // aufbaut: weicht der gespeicherte Stand davon ab, hat inzwischen jemand anderes gespeichert.
-  z.object({ type: z.literal('setHead'), note: z.string().max(5000).optional(), startTime: time.optional(), endTime: time.optional(),
-    base: z.object({ note: z.string(), startTime: z.string(), endTime: z.string() }).partial().optional() }),
+  z.object({ type: z.literal('setHead'), note: z.string().max(5000).optional(), startTime: time.optional(), endTime: time.optional(), guests: z.string().max(2000).optional(),
+    base: z.object({ note: z.string(), startTime: z.string(), endTime: z.string(), guests: z.string() }).partial().optional() }),
   z.object({ type: z.literal('setSeriesNote'), note: z.string().max(5000), base: z.string().optional() }),
   z.object({ type: z.literal('setParticipant'), userId: z.string(), present: z.boolean().optional(), keeper: z.boolean().optional() }),
   z.object({ type: z.literal('addTopic'), title: text(200) }),
@@ -79,12 +79,13 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
 
     switch (action.type) {
       case 'setHead': {
-        const { note, startTime, endTime, base } = action
+        const { note, startTime, endTime, guests, base } = action
         unchanged(minute.note, base?.note, note)
         unchanged(minute.startTime, base?.startTime, startTime)
         unchanged(minute.endTime, base?.endTime, endTime)
-        if ([note, startTime, endTime].some(v => v !== undefined)) {
-          await tx.update(minutes).set({ note, startTime, endTime }).where(eq(minutes.id, minute.id))
+        unchanged(minute.guests, base?.guests, guests)
+        if ([note, startTime, endTime, guests].some(v => v !== undefined)) {
+          await tx.update(minutes).set({ note, startTime, endTime, guests }).where(eq(minutes.id, minute.id))
         }
         break
       }

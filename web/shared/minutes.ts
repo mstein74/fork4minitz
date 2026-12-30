@@ -21,6 +21,8 @@ export type MinuteView = {
   // fehlt in Protokollen, die vor Einführung der Erläuterung abgeschlossen wurden
   seriesNote?: string
   participants: ParticipantView[]
+  // fehlt in Protokollen, die vor Einführung der Gäste abgeschlossen wurden
+  guests?: string
   topics: TopicView[]
 }
 

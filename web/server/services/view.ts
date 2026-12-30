@@ -30,6 +30,7 @@ export async function draftView(db: Db | Tx, minute: typeof minutes.$inferSelect
     note: minute.note,
     seriesNote: series?.note ?? '',
     participants: people,
+    guests: minute.guests,
     topics: buildAgenda(minute.id, topicRows, itemRows.map(({ item, assigneeName }) => ({
       ...item,
       assignee: item.assigneeId && assigneeName ? { id: item.assigneeId, name: assigneeName } : null,
