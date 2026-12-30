@@ -313,4 +313,12 @@ test('Administration: Serientyp gibt Laufwerke und Dateitypen frei', async ({ pa
     body: JSON.stringify({ type: 'addLink', topicId, label: '', target: 'C:\\geheim.pdf' }),
   })).status, [minute, topic, token])
   expect(status).toBe(422)
+
+  // Löschen: die Serie bleibt, ist danach ohne Typ
+  page.on('dialog', dialog => dialog.accept())
+  await page.getByRole('link', { name: 'Administration' }).click()
+  await page.getByRole('button', { name: `Löschen: Typ ${stamp}` }).click()
+  await expect(page.getByRole('button', { name: `Bearbeiten: Typ ${stamp}` })).toHaveCount(0)
+  await page.goto(`/minutes/${minute}`)
+  await expect(page.locator('.links code')).toHaveText('F:\\Ablage\\Plan.pdf')
 })

@@ -20,6 +20,19 @@ function edit(type?: NonNullable<typeof types.value>[number]) {
   message.value = ''
 }
 
+async function remove(type: NonNullable<typeof types.value>[number]) {
+  if (!confirm(`Serientyp „${type.name}“ löschen? Serien mit diesem Typ lassen danach keine neuen Laufwerkslinks zu. Vorhandene Links bleiben.`)) return
+  message.value = ''
+  try {
+    await $csrfFetch(`/api/types/${type.id}`, { method: 'DELETE' })
+    if (editId.value === type.id) edit()
+  }
+  catch (e) {
+    message.value = (e as { statusMessage?: string }).statusMessage ?? 'Löschen hat nicht geklappt.'
+  }
+  await refresh()
+}
+
 async function save() {
   message.value = ''
   const drives = form.drives.split('\n').map(line => line.trim()).filter(Boolean).map((line) => {
@@ -55,7 +68,10 @@ async function save() {
           Dateitypen: {{ type.extensions.join(', ') || 'alle' }}
         </span>
       </span>
-      <button type="button" :aria-label="`Bearbeiten: ${type.name}`" @click="edit(type)">Bearbeiten</button>
+      <span class="actions">
+        <button type="button" :aria-label="`Bearbeiten: ${type.name}`" @click="edit(type)">Bearbeiten</button>
+        <button type="button" :aria-label="`Löschen: ${type.name}`" @click="remove(type)">Löschen</button>
+      </span>
     </div>
     <form class="card stack" @submit.prevent="save">
       <h2>{{ editId ? 'Serientyp ändern' : 'Neuer Serientyp' }}</h2>
