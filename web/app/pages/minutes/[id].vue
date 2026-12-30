@@ -8,7 +8,7 @@ const route = useRoute()
 const { data, error } = await useFetch(`/api/minutes/${route.params.id}`)
 if (error.value) throw createError({ statusCode: error.value.statusCode, statusMessage: 'Protokoll nicht gefunden', fatal: true })
 const { $csrfFetch } = useNuxtApp()
-const message = ref('')
+const toast = useToast()
 const title = ref('')
 const seriesId = data.value!.series.id
 
@@ -41,7 +41,7 @@ const editable = computed(() => Boolean(data.value?.canEdit && !data.value.final
 const moderating = computed(() => editable.value && Boolean(data.value?.canModerate))
 
 async function run(action: Action): Promise<SaveResult> {
-  message.value = ''
+  toast.clear()
   let result: SaveResult = 'ok'
   try {
     await $csrfFetch(`/api/minutes/${route.params.id}`, { method: 'POST', body: action })
@@ -53,7 +53,7 @@ async function run(action: Action): Promise<SaveResult> {
   catch (e) {
     const { statusCode, statusMessage } = e as { statusCode?: number, statusMessage?: string }
     result = statusCode === 409 ? 'conflict' : 'error'
-    message.value = statusMessage ?? 'Speichern hat nicht geklappt.'
+    toast.show(statusMessage ?? 'Speichern hat nicht geklappt.')
   }
   await reload()
   return result
@@ -67,12 +67,12 @@ async function saveHead() {
 
 // Die Rolle gilt für die ganze Serie, nicht nur für dieses Protokoll
 async function setRole(userId: string, role: Role) {
-  message.value = ''
+  toast.clear()
   try {
     await $csrfFetch(`/api/series/${seriesId}/members`, { method: 'POST', body: { userId, role } })
   }
   catch (e) {
-    message.value = (e as { statusMessage?: string }).statusMessage ?? 'Speichern hat nicht geklappt.'
+    toast.show((e as { statusMessage?: string }).statusMessage ?? 'Speichern hat nicht geklappt.')
   }
   await reload()
 }
@@ -148,13 +148,12 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         <span class="muted"> {{ timeRange(data.view.startTime, data.view.endTime) }}</span>
       </div>
       <span class="actions noprint">
-        <button type="button" @click="printPage">Druckansicht</button>
-        <button v-if="moderating" type="button" class="primary" @click="confirmRun('Protokoll abschließen?', { type: 'finalize' })">Protokoll abschließen</button>
-        <button v-if="moderating" type="button" @click="confirmRun('Entwurf mit allen neuen Einträgen löschen?', { type: 'delete' })">Entwurf löschen</button>
-        <button v-if="data.canReopen" type="button" @click="run({ type: 'reopen' })">Wieder öffnen</button>
+        <IconButton icon="printer" label="Druckansicht" class="boxed" @click="printPage" />
+        <IconButton icon="lock" label="Protokoll abschließen" v-if="moderating" class="primary boxed" @click="confirmRun('Protokoll abschließen?', { type: 'finalize' })" />
+        <IconButton icon="trash" label="Entwurf löschen" v-if="moderating" class="boxed" @click="confirmRun('Entwurf mit allen neuen Einträgen löschen?', { type: 'delete' })" />
+        <IconButton icon="unlock" label="Wieder öffnen" v-if="data.canReopen" class="boxed" @click="run({ type: 'reopen' })" />
       </span>
     </div>
-    <p v-if="message" role="alert" class="error">{{ message }}</p>
     <p v-if="!connected" role="status" class="error noprint">Keine Live-Verbindung. Falls der Hinweis bleibt, bitte die Seite neu laden.</p>
     <p v-if="others.length" class="present noprint" role="status">Auch hier: <span v-for="name in others" :key="name" class="chip">{{ name }}</span></p>
     <div class="columns inner">
@@ -195,7 +194,7 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
           <span class="actions">
             <label>Beginn <input v-model="head.draft.value.startTime" type="time"></label>
             <label>Ende <input v-model="head.draft.value.endTime" type="time"></label>
-            <button>Speichern</button>
+            <IconButton icon="check" label="Speichern" type="submit" class="boxed" />
           </span>
         </form>
         <div v-else-if="data.view.note" class="card note"><strong>Gesamtnotiz</strong><p class="text">{{ data.view.note }}</p></div>
@@ -212,7 +211,7 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
         </div>
         <form v-if="editable" class="card actions" @submit.prevent="addTopic">
           <label>Neues Thema <input v-model="title" required maxlength="200"></label>
-          <button class="primary">+ Thema hinzufügen</button>
+          <IconButton icon="plus" label="+ Thema hinzufügen" tip="Thema hinzufügen" type="submit" class="primary boxed" />
         </form>
       </div>
       <aside>
@@ -224,15 +223,13 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
               <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })">
               <span>{{ p.name }}<span v-if="p.keeper" class="muted"> (Protokollführung)</span></span>
             </label>
-            <button v-if="moderating" type="button" class="link noprint" :aria-label="`Protokollführung: ${p.name}`" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })">
-              {{ p.keeper ? 'Führung abgeben' : 'führt Protokoll' }}
-            </button>
+            <IconButton v-if="moderating" class="noprint" :icon="p.keeper ? 'personDash' : 'personCheck'" :label="`Protokollführung: ${p.name}`" :tip="p.keeper ? 'Protokollführung abgeben' : 'führt Protokoll'" @click="run({ type: 'setParticipant', userId: p.id, keeper: !p.keeper })" />
             <RoleSelect v-if="moderating && roleOf(p.id)" :name="p.name" :role="roleOf(p.id)!" @change="role => setRole(p.id, role)" />
           </div>
           <form v-if="editable" class="stack guests" @submit.prevent="saveGuests">
             <label>Gäste (ein Name je Zeile) <textarea v-model="guests.draft.value.guests" rows="2" maxlength="2000" /></label>
             <p v-if="guests.outdated.value.length" class="remote" role="status">Inzwischen gespeichert: <span class="text">{{ data.view.guests || '(leer)' }}</span></p>
-            <span class="actions noprint"><button>Gäste speichern</button></span>
+            <span class="actions noprint"><IconButton icon="check" label="Gäste speichern" type="submit" class="boxed" /></span>
           </form>
           <div v-else-if="data.view.guests" class="guests"><strong>Gäste</strong><p class="text">{{ data.view.guests }}</p></div>
         </div>

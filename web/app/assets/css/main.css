@@ -113,9 +113,8 @@
   .tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-left: 0.35rem; }
   .tags form { display: inline-flex; gap: 0.25rem; }
   .tags input { padding: 0.2rem 0.4rem; width: 10rem; }
-  .tags form button { padding: 0.2rem 0.6rem; min-height: 0; }
-  .tags .link { font-size: 0.85rem; }
-  .tag button { border: 0; background: transparent; padding: 0 0 0 0.25rem; min-height: 0; font-weight: 400; }
+  .tag button.icon { min-width: 1.25rem; min-height: 1.25rem; vertical-align: middle; }
+  .tag .glyph svg { width: 0.7rem; height: 0.7rem; }
   .topic-tags { padding: 0.25rem 0.9rem; }
   .tagfilter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   button.chip { border: 0; min-height: 0; cursor: pointer; }
@@ -124,6 +123,8 @@
   .sortable-drag { background: var(--color-surface); box-shadow: 0 8px 24px rgb(16 24 40 / 18%); }
   .topic .explanation { padding: 0.5rem 1.25rem; border-top: 1px solid var(--color-border); }
   .help { max-width: 52rem; }
+  .help .legend { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.3rem 1rem; }
+  .help .legend .glyph { vertical-align: middle; margin-right: 0.4rem; color: var(--color-primary); }
   .help h2 { margin: 1.75rem 0 0.5rem; }
   .help table { border-collapse: collapse; width: 100%; }
   .help th, .help td { border: 1px solid #d4d4d4; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
@@ -157,6 +158,18 @@
   button.icon { min-width: 2rem; min-height: 2rem; padding: 0; border: 0; background: transparent; font-weight: 400; }
   button.icon:hover:not(:disabled) { background: #eef1f5; }
   button.link { border: 0; background: none; min-height: 1.75rem; padding: 0 0.25rem; font-weight: 400; text-decoration: underline; }
+  .glyph { display: inline-flex; }
+  .glyph svg { width: 1.15rem; height: 1.15rem; }
+  button.icon { display: inline-flex; align-items: center; justify-content: center; }
+  button.icon.boxed { min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--color-primary); background: var(--color-surface); }
+  button.icon.primary, button.icon.primary:hover:not(:disabled) { min-width: 2.75rem; border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+  .user button.icon { min-width: 2.25rem; }
+
+  .toasts { position: fixed; top: 1rem; right: 1rem; z-index: 50; display: flex; flex-direction: column; gap: 0.6rem; width: min(28rem, calc(100vw - 2rem)); }
+  .toast { display: flex; gap: 0.75rem; align-items: flex-start; justify-content: space-between; padding: 0.85rem 0.75rem 0.85rem 1.1rem; border-radius: var(--radius); color: #ffffff; font-weight: 600; box-shadow: 0 8px 28px rgb(16 24 40 / 30%); }
+  .toast.error { background: #b02a37; }
+  .toast.ok { background: #146c43; }
+  .toast button.icon, .toast button.icon:hover:not(:disabled) { color: #ffffff; background: transparent; }
 }
 
 @media print {

@@ -18,7 +18,7 @@ async function logout() {
     <span class="title">{{ appName }}</span>
     <span v-if="me" class="user">
       <NuxtLink to="/konto">{{ me.name }}</NuxtLink>
-      <button type="button" class="link" @click="logout">Abmelden</button>
+      <IconButton icon="boxArrowRight" label="Abmelden" @click="logout" />
     </span>
   </header>
   <nav class="bar" aria-label="Hauptmenü">
@@ -27,4 +27,5 @@ async function logout() {
     <NuxtLink v-if="me?.admin" to="/admin">Administration</NuxtLink>
   </nav>
   <NuxtPage />
+  <Toaster />
 </template>

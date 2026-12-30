@@ -96,14 +96,14 @@ async function addSub() {
         {{ topic.number }} {{ topic.title }} <span v-if="topic.isNew" class="chip accent">neu</span>
       </component>
       <span v-if="editable" class="actions noprint">
-        <button type="button" class="icon" :disabled="index === 0 || filtered" :aria-label="`Thema nach oben: ${topic.title}`" @click="shift(-1)">↑</button>
-        <button type="button" class="icon" :disabled="index === siblings.length - 1 || filtered" :aria-label="`Thema nach unten: ${topic.title}`" @click="shift(1)">↓</button>
+        <IconButton icon="arrowUp" :disabled="index === 0 || filtered" :label="`Thema nach oben: ${topic.title}`" tip="Thema nach oben" @click="shift(-1)" />
+        <IconButton icon="arrowDown" :disabled="index === siblings.length - 1 || filtered" :label="`Thema nach unten: ${topic.title}`" tip="Thema nach unten" @click="shift(1)" />
         <select v-if="!filtered && !topic.children.length && roots.length > (isSub ? 0 : 1)" class="role" :value="topic.parentId ?? ''" :aria-label="`Einordnen: ${topic.title}`" @change="reparent">
           <option value="">eigener TOP</option>
           <option v-for="r in roots.filter(r => r.id !== topic.id)" :key="r.id" :value="r.id">unter {{ r.number }} {{ r.title }}</option>
         </select>
         <label class="check"><input type="checkbox" :checked="!topic.isOpen" @change="emit('action', { type: 'updateTopic', topicId: topic.id, isOpen: !topic.isOpen })"> Thema erledigt</label>
-        <button v-if="!filtered && topic.isNew && !topic.children.length" type="button" class="link" @click="emit('action', { type: 'deleteTopic', topicId: topic.id })">Thema löschen</button>
+        <IconButton v-if="!filtered && topic.isNew && !topic.children.length" icon="trash" label="Thema löschen" @click="emit('action', { type: 'deleteTopic', topicId: topic.id })" />
       </span>
       <span v-else-if="!topic.isOpen" class="chip">erledigt</span>
     </div>
@@ -138,17 +138,17 @@ async function addSub() {
           </label>
           <label>Fällig am <input v-model="draft.due" type="date"></label>
         </template>
-        <span class="actions"><button class="primary">Hinzufügen</button><button type="button" @click="kind = null">Abbrechen</button></span>
+        <span class="actions"><IconButton icon="check" label="Hinzufügen" type="submit" class="primary boxed" /><IconButton icon="close" label="Abbrechen" class="boxed" @click="kind = null" /></span>
       </form>
       <form v-else-if="subTitle !== null" class="actions add" @submit.prevent="addSub">
         <label>Neuer Unterpunkt <input v-model="subTitle" required maxlength="200"></label>
-        <button class="primary">Unterpunkt speichern</button>
-        <button type="button" @click="subTitle = null">Abbrechen</button>
+        <IconButton icon="check" label="Unterpunkt speichern" type="submit" class="primary boxed" />
+        <IconButton icon="close" label="Abbrechen" class="boxed" @click="subTitle = null" />
       </form>
       <div v-else class="actions add">
-        <button type="button" @click="kind = 'info'">+ Information</button>
-        <button type="button" @click="kind = 'task'">+ Aufgabe</button>
-        <button v-if="!isSub" type="button" @click="subTitle = ''">+ Unterpunkt</button>
+        <IconButton icon="info" label="+ Information" tip="Information hinzufügen" class="boxed" @click="kind = 'info'" />
+        <IconButton icon="task" label="+ Aufgabe" tip="Aufgabe hinzufügen" class="boxed" @click="kind = 'task'" />
+        <IconButton icon="subtopic" label="+ Unterpunkt" tip="Unterpunkt hinzufügen" v-if="!isSub" class="boxed" @click="subTitle = ''" />
         <a v-if="!isSub" href="#tagesordnung" class="up">↑ Tagesordnung</a>
       </div>
     </template>

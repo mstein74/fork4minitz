@@ -17,13 +17,13 @@ async function add() {
   <span class="tags">
     <span v-for="tag in tags" :key="tag" class="chip tag">
       #{{ tag }}
-      <button v-if="editable" type="button" class="noprint" :aria-label="`Tag ${tag} entfernen: ${name}`" @click="run({ type: 'tag', target, id, tag, on: false })">✕</button>
+      <IconButton v-if="editable" icon="close" class="noprint" :label="`Tag ${tag} entfernen: ${name}`" tip="Tag entfernen" @click="run({ type: 'tag', target, id, tag, on: false })" />
     </span>
     <form v-if="adding && editable" class="noprint" @submit.prevent="add">
       <input v-model="draft" list="known-tags" required maxlength="30" :aria-label="`Neues Tag: ${name}`" @keydown.esc="adding = false">
-      <button>OK</button>
+      <IconButton icon="check" label="OK" type="submit" class="primary boxed" />
       <datalist id="known-tags"><option v-for="tag in known" :key="tag" :value="tag" /></datalist>
     </form>
-    <button v-else-if="editable" type="button" class="link noprint" :aria-label="`Tag hinzufügen: ${name}`" @click="adding = true">+ Tag</button>
+    <IconButton v-else-if="editable" icon="tag" class="noprint" :label="`Tag hinzufügen: ${name}`" tip="Tag hinzufügen" @click="adding = true" />
   </span>
 </template>

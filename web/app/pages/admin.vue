@@ -8,7 +8,7 @@ const { data: types, refresh } = await useFetch('/api/types')
 const { $csrfFetch } = useNuxtApp()
 const editId = ref<string | null>(null)
 const form = reactive({ name: '', drives: '', extensions: '' })
-const message = ref('')
+const toast = useToast()
 
 function edit(type?: NonNullable<typeof types.value>[number]) {
   editId.value = type?.id ?? null
@@ -17,30 +17,30 @@ function edit(type?: NonNullable<typeof types.value>[number]) {
     drives: type?.drives.map(d => `${d.letter} ${d.label}`.trim()).join('\n') ?? '',
     extensions: type?.extensions.join(', ') ?? '',
   })
-  message.value = ''
+  toast.clear()
 }
 
 async function remove(type: NonNullable<typeof types.value>[number]) {
   if (!confirm(`Serientyp „${type.name}“ löschen? Serien mit diesem Typ lassen danach keine neuen Laufwerkslinks zu. Vorhandene Links bleiben.`)) return
-  message.value = ''
+  toast.clear()
   try {
     await $csrfFetch(`/api/types/${type.id}`, { method: 'DELETE' })
     if (editId.value === type.id) edit()
   }
   catch (e) {
-    message.value = (e as { statusMessage?: string }).statusMessage ?? 'Löschen hat nicht geklappt.'
+    toast.show((e as { statusMessage?: string }).statusMessage ?? 'Löschen hat nicht geklappt.')
   }
   await refresh()
 }
 
 async function save() {
-  message.value = ''
+  toast.clear()
   const drives = form.drives.split('\n').map(line => line.trim()).filter(Boolean).map((line) => {
     const [, letter, label] = /^([a-z]):?\s*[=-]?\s*(.*)$/i.exec(line) ?? []
     return { letter: letter?.toUpperCase() ?? line, label: label ?? '' }
   })
   const bad = drives.find(d => !/^[A-Z]$/.test(d.letter) || forbiddenDrives.includes(d.letter))
-  if (bad) return void (message.value = `„${bad.letter}“ geht nicht: eine Zeile je Laufwerk, z. B. „F Fileserver“. C und Z sind gesperrt.`)
+  if (bad) return void toast.show(`„${bad.letter}“ geht nicht: eine Zeile je Laufwerk, z. B. „F Fileserver“. C und Z sind gesperrt.`)
   const extensions = [...new Set(form.extensions.toLowerCase().split(/[\s,;]+/).map(e => e.replace(/^\*?\./, '')).filter(Boolean))]
   try {
     await $csrfFetch(editId.value ? `/api/types/${editId.value}` : '/api/types', {
@@ -50,7 +50,7 @@ async function save() {
     await refresh()
   }
   catch (e) {
-    message.value = (e as { statusMessage?: string }).statusMessage ?? 'Speichern hat nicht geklappt.'
+    toast.show((e as { statusMessage?: string }).statusMessage ?? 'Speichern hat nicht geklappt.')
   }
 }
 </script>
@@ -69,8 +69,8 @@ async function save() {
         </span>
       </span>
       <span class="actions">
-        <button type="button" :aria-label="`Bearbeiten: ${type.name}`" @click="edit(type)">Bearbeiten</button>
-        <button type="button" :aria-label="`Löschen: ${type.name}`" @click="remove(type)">Löschen</button>
+        <IconButton icon="pencil" class="boxed" :label="`Bearbeiten: ${type.name}`" tip="Bearbeiten" @click="edit(type)" />
+        <IconButton icon="trash" class="boxed" :label="`Löschen: ${type.name}`" tip="Löschen" @click="remove(type)" />
       </span>
     </div>
     <form class="card stack" @submit.prevent="save">
@@ -78,10 +78,9 @@ async function save() {
       <label>Name <input v-model="form.name" required maxlength="100"></label>
       <label>Laufwerke (eine Zeile je Laufwerk) <textarea v-model="form.drives" rows="4" placeholder="F Fileserver&#10;G Gruppenlaufwerk&#10;X Austausch" /></label>
       <label>Erlaubte Dateitypen (leer = alle) <input v-model="form.extensions" placeholder="pdf, docx, xlsx, pptx"></label>
-      <p v-if="message" role="alert" class="error">{{ message }}</p>
       <span class="actions">
-        <button class="primary">Speichern</button>
-        <button v-if="editId" type="button" @click="edit()">Abbrechen</button>
+        <IconButton icon="check" label="Speichern" type="submit" class="primary boxed" />
+        <IconButton icon="close" label="Abbrechen" v-if="editId" class="boxed" @click="edit()" />
       </span>
     </form>
   </main>

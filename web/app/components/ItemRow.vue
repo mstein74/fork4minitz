@@ -73,7 +73,7 @@ async function save() {
         Inzwischen gespeichert:
         <span v-for="field in editor.outdated.value" :key="field" class="text">{{ labels[field]!() }}</span>
       </p>
-      <span class="actions"><button class="primary">Speichern</button><button type="button" @click="editor.close()">Abbrechen</button></span>
+      <span class="actions"><IconButton icon="check" label="Speichern" type="submit" class="primary boxed" /><IconButton icon="close" label="Abbrechen" class="boxed" @click="editor.close()" /></span>
     </form>
     <div v-else>
       <span class="text" :class="{ done: item.done }">{{ item.text }}</span><br>
@@ -84,10 +84,10 @@ async function save() {
     <div class="muted side">
       <template v-if="item.kind === 'task'">{{ item.assignee?.name ?? 'nicht zugewiesen' }}<br><template v-if="item.due">bis {{ shortDate(item.due) }}</template></template>
       <span v-if="editable && !editor.editing.value" class="tools noprint">
-        <button type="button" class="icon" :disabled="first" :aria-label="`Nach oben: ${item.text}`" @click="emit('shift', -1)">↑</button>
-        <button type="button" class="icon" :disabled="last" :aria-label="`Nach unten: ${item.text}`" @click="emit('shift', 1)">↓</button>
-        <button type="button" class="icon" title="Bearbeiten" :aria-label="`Bearbeiten: ${item.text}`" @click="editor.open()">✎</button>
-        <button v-if="item.isNew" type="button" class="icon" title="Löschen" :aria-label="`Löschen: ${item.text}`" @click="emit('remove')">✕</button>
+        <IconButton icon="arrowUp" :disabled="first" :label="`Nach oben: ${item.text}`" tip="Nach oben" @click="emit('shift', -1)" />
+        <IconButton icon="arrowDown" :disabled="last" :label="`Nach unten: ${item.text}`" tip="Nach unten" @click="emit('shift', 1)" />
+        <IconButton icon="pencil" :label="`Bearbeiten: ${item.text}`" tip="Bearbeiten" @click="editor.open()" />
+        <IconButton v-if="item.isNew" icon="trash" :label="`Löschen: ${item.text}`" tip="Löschen" @click="emit('remove')" />
       </span>
     </div>
   </div>

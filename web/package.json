@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "better-auth": "^1.7.32",
+    "bootstrap-icons": "^1.13.2",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-security": "^2.5.1",

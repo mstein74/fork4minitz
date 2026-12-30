@@ -6,7 +6,7 @@ const { $csrfFetch } = useNuxtApp()
 const { data: types } = await useFetch('/api/types')
 
 async function setType(event: Event) {
-  message.value = ''
+  toast.clear()
   const typeId = (event.target as HTMLSelectElement).value || null
   try {
     await $csrfFetch(`/api/series/${route.params.id}/type`, { method: 'POST', body: { typeId } })
@@ -17,14 +17,14 @@ async function setType(event: Event) {
 const date = ref(new Date().toISOString().slice(0, 10))
 const email = ref('')
 const role = ref('invited')
-const message = ref('')
+const toast = useToast()
 const roles = { moderator: 'Moderation', invited: 'Eingeladen', informed: 'Informiert' }
 const moderator = computed(() => series.value?.role === 'moderator')
 
-const fail = (e: unknown) => message.value = (e as { statusMessage?: string }).statusMessage ?? 'Das hat nicht geklappt.'
+const fail = (e: unknown) => toast.show((e as { statusMessage?: string }).statusMessage ?? 'Das hat nicht geklappt.')
 
 async function createMinute() {
-  message.value = ''
+  toast.clear()
   try {
     const { id } = await $csrfFetch<{ id: string }>(`/api/series/${route.params.id}/minutes`, { method: 'POST', body: { date: date.value } })
     await navigateTo(`/minutes/${id}`)
@@ -33,7 +33,7 @@ async function createMinute() {
 }
 
 async function member(body: object) {
-  message.value = ''
+  toast.clear()
   try {
     await $csrfFetch(`/api/series/${route.params.id}/members`, { method: 'POST', body })
     email.value = ''
@@ -48,10 +48,9 @@ async function member(body: object) {
     <section class="main">
       <p class="muted">{{ series.project }}</p>
       <h1>{{ series.name }}</h1>
-      <p v-if="message" role="alert" class="error">{{ message }}</p>
       <form v-if="moderator && !series.minutes.some(m => m.draft)" class="card actions" @submit.prevent="createMinute">
         <label>Datum der Sitzung <input v-model="date" type="date" required></label>
-        <button class="primary">Protokoll anlegen</button>
+        <IconButton icon="fileAdd" label="Protokoll anlegen" type="submit" class="primary boxed" />
       </form>
       <NuxtLink v-for="m in series.minutes" :key="m.id" :to="`/minutes/${m.id}`" class="card row">
         <strong>Protokoll vom {{ longDate(m.date) }}</strong>
@@ -72,7 +71,7 @@ async function member(body: object) {
           <RoleSelect v-if="moderator" :name="p.name" :role="p.role" @change="value => member({ userId: p.id, role: value })" />
           <span v-else class="muted">{{ roles[p.role] }}</span>
         </span>
-        <button v-if="moderator" type="button" class="link" :aria-label="`${p.name} entfernen`" @click="member({ userId: p.id, role: null })">Entfernen</button>
+        <IconButton v-if="moderator" icon="personRemove" :label="`${p.name} entfernen`" tip="Aus der Serie entfernen" @click="member({ userId: p.id, role: null })" />
       </p>
       <form v-if="moderator" class="stack" @submit.prevent="member({ email, role })">
         <label>E-Mail-Adresse <input v-model="email" type="email" required></label>
@@ -81,7 +80,7 @@ async function member(body: object) {
             <option v-for="(label, value) in roles" :key="value" :value="value">{{ label }}</option>
           </select>
         </label>
-        <button>Hinzufügen</button>
+        <IconButton icon="personAdd" label="Hinzufügen" tip="Mitglied hinzufügen" type="submit" class="boxed" />
       </form>
     </aside>
   </main>

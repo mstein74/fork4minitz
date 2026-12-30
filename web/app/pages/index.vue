@@ -33,7 +33,7 @@ async function done(id: string) {
         <h2>Neue Serie</h2>
         <label>Projekt <input v-model="project" required maxlength="100"></label>
         <label>Name der Serie <input v-model="name" required maxlength="200"></label>
-        <button class="primary">Serie anlegen</button>
+        <IconButton icon="plus" label="Serie anlegen" type="submit" class="primary boxed" />
       </form>
     </section>
     <aside class="card">

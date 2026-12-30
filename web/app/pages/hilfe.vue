@@ -1,3 +1,14 @@
+<script setup lang="ts">
+const legend: [IconName, string][] = [
+  ['info', 'Information hinzufügen'], ['task', 'Aufgabe hinzufügen'], ['subtopic', 'Unterpunkt hinzufügen'],
+  ['plus', 'Thema oder Serie anlegen'], ['note', 'Erläuterung hinzufügen'], ['link', 'Dokument verlinken'], ['tag', 'Tag hinzufügen'],
+  ['pencil', 'Bearbeiten'], ['check', 'Speichern'], ['close', 'Abbrechen oder schließen'], ['trash', 'Löschen'],
+  ['arrowUp', 'Nach oben'], ['arrowDown', 'Nach unten'], ['clipboard', 'Pfad kopieren'],
+  ['personCheck', 'Protokollführung vergeben'], ['personDash', 'Protokollführung abgeben'],
+  ['printer', 'Druckansicht'], ['lock', 'Protokoll abschließen'], ['unlock', 'Wieder öffnen'],
+]
+</script>
+
 <template>
   <main class="help">
     <h1>Hilfe</h1>
@@ -25,6 +36,12 @@
 
     <h2>Tags</h2>
     <p>Themen, Unterpunkte, Informationen und Aufgaben lassen sich mit „+ Tag“ verschlagworten. Ein Klick auf ein Tag über den Themen filtert das Protokoll. Tags bleiben am Eintrag, auch in späteren Protokollen.</p>
+
+    <h2>Symbole</h2>
+    <p>Jedes Symbol erklärt sich, wenn du mit der Maus darauf zeigst.</p>
+    <ul class="legend">
+      <li v-for="[name, text] in legend" :key="name"><Icon :name="name" /> {{ text }}</li>
+    </ul>
 
     <h2>Gemeinsam bearbeiten</h2>
     <p>Moderation und Protokollführung können gleichzeitig am selben Entwurf arbeiten. Gespeichertes erscheint bei allen sofort, und unter der Überschrift steht, wer das Protokoll noch offen hat.</p>
