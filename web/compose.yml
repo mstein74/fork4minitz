@@ -29,7 +29,8 @@ services:
   migrate:
     <<: *hardening
     build: .
-    image: protokolle-web:dev
+    image: ${APP_IMAGE:-protokolle-web:dev}
+    pull_policy: build # lokales Image, liegt in keiner Registry
     command: ["migrate.mjs"]
     environment: *pg-env
     depends_on:
@@ -37,7 +38,8 @@ services:
 
   web:
     <<: *hardening
-    image: protokolle-web:dev
+    image: ${APP_IMAGE:-protokolle-web:dev}
+    pull_policy: never
     restart: unless-stopped
     environment:
       <<: *pg-env
@@ -55,6 +57,7 @@ services:
     profiles: [test]
     build: { context: ., target: deps }
     image: protokolle-web:test
+    pull_policy: build
     command: ["npm", "test"]
 
   e2e:
