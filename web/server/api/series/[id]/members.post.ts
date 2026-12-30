@@ -1,0 +1,44 @@
+import { and, eq, ne } from 'drizzle-orm'
+import { z } from 'zod'
+import { seriesMembers, user as users } from '../../../db/schema'
+import { parseId, requireRole } from '../../../services/access'
+import { requireUser } from '../../../utils/auth'
+import { useDb } from '../../../utils/db'
+
+// Fügt ein Konto hinzu, ändert die Rolle oder entfernt es (role: null)
+const body = z.union([
+  z.object({ email: z.email(), role: z.enum(['moderator', 'invited', 'informed']) }),
+  z.object({ userId: z.string(), role: z.null() }),
+])
+
+export default defineEventHandler(async (event) => {
+  const user = await requireUser(event)
+  const seriesId = parseId(getRouterParam(event, 'id'))
+  const input = await readValidatedBody(event, body.parse)
+  await useDb().transaction(async (tx) => {
+    await requireRole(tx, seriesId, user.id, 'moderator')
+    let userId: string
+    if (input.role === null) {
+      userId = input.userId
+    }
+    else {
+      const [found] = await tx.select({ id: users.id }).from(users).where(eq(users.email, input.email.toLowerCase()))
+      if (!found) throw createError({ statusCode: 404, statusMessage: 'Kein Konto mit dieser E-Mail-Adresse' })
+      userId = found.id
+    }
+    if (input.role !== 'moderator') {
+      const others = await tx.select().from(seriesMembers)
+        .where(and(eq(seriesMembers.seriesId, seriesId), eq(seriesMembers.role, 'moderator'), ne(seriesMembers.userId, userId)))
+        .for('update')
+      if (!others.length) throw createError({ statusCode: 409, statusMessage: 'Eine Serie braucht eine Moderation' })
+    }
+    if (input.role === null) {
+      await tx.delete(seriesMembers).where(and(eq(seriesMembers.seriesId, seriesId), eq(seriesMembers.userId, userId)))
+    }
+    else {
+      await tx.insert(seriesMembers).values({ seriesId, userId, role: input.role })
+        .onConflictDoUpdate({ target: [seriesMembers.seriesId, seriesMembers.userId], set: { role: input.role } })
+    }
+  })
+  return { ok: true }
+})

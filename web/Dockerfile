@@ -16,7 +16,7 @@ FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1999add58ac3e8267655ac28
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /src/.output ./.output
-COPY --from=build /src/dist/migrate.mjs ./migrate.mjs
+COPY --from=build /src/dist/*.mjs ./
 COPY --from=build /src/drizzle ./drizzle
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \

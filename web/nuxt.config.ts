@@ -16,12 +16,17 @@ export default defineNuxtConfig({
   security: {
     csrf: true,
     corsHandler: false, // keine Freigabe für fremde Ursprünge
+    // Protokolltexte dürfen Zeichen wie < enthalten; Vue maskiert jede Ausgabe, Eingaben prüft Zod
+    xssValidator: false,
+    rateLimiter: { tokensPerInterval: 1000, interval: 60_000 },
     headers: {
       // TLS endet später am Ingress; ohne HTTPS-Zwang bleibt der Testbetrieb per HTTP möglich
       contentSecurityPolicy: { 'upgrade-insecure-requests': false },
     },
   },
   routeRules: {
+    // Better Auth prüft den Ursprung selbst; die Anmeldung begrenzt es zusätzlich
+    '/api/auth/**': { csurf: false },
     '/api/health/**': { security: { rateLimiter: false } },
   },
 })

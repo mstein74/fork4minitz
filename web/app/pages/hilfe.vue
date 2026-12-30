@@ -1,0 +1,52 @@
+<template>
+  <main class="help">
+    <h1>Hilfe</h1>
+    <p>Eine <strong>Sitzungsserie</strong> ist eine wiederkehrende Besprechung. Zu jeder Sitzung gibt es ein <strong>Protokoll</strong> mit <strong>Themen</strong>. Unter jedem Thema stehen Informationen und Aufgaben.</p>
+
+    <h2>Ablauf einer Sitzung</h2>
+    <ol>
+      <li>Serie öffnen, Datum wählen, „Protokoll anlegen“. Je Serie gibt es höchstens einen Entwurf.</li>
+      <li>Teilnehmende abhaken und die Protokollführung festlegen.</li>
+      <li>Themen, Informationen und Aufgaben erfassen.</li>
+      <li>„Protokoll abschließen“. Danach ist es nicht mehr änderbar.</li>
+    </ol>
+
+    <h2>Was wird wohin übernommen?</h2>
+    <table>
+      <thead><tr><th>Inhalt</th><th>Gilt für</th><th>Im nächsten Protokoll</th></tr></thead>
+      <tbody>
+        <tr><td>Erläuterung zur Serie</td><td>die ganze Serie</td><td>immer sichtbar</td></tr>
+        <tr><td>Erläuterung zum Thema</td><td>das Thema</td><td>sichtbar, solange das Thema erscheint</td></tr>
+        <tr><td>Gesamtnotiz</td><td>nur dieses Protokoll</td><td>nein</td></tr>
+        <tr><td>Information</td><td>nur dieses Protokoll</td><td>nein</td></tr>
+        <tr><td>Offene Aufgabe</td><td>bis sie erledigt ist</td><td>ja</td></tr>
+        <tr><td>Erledigte Aufgabe</td><td>das Protokoll, in dem sie abgehakt wurde</td><td>nein</td></tr>
+        <tr><td>Thema</td><td>bis „Thema erledigt“</td><td>ja, auch erledigte mit offenen Aufgaben</td></tr>
+      </tbody>
+    </table>
+    <p>Eine Aufgabe, die zwischen zwei Sitzungen erledigt wurde, steht noch einmal durchgestrichen im nächsten Protokoll.</p>
+
+    <h2>Abgeschlossene Protokolle</h2>
+    <p>Sie zeigen den Stand zum Zeitpunkt des Abschlusses, auch wenn sich Aufgaben oder Erläuterungen später ändern. Nur das neueste Protokoll einer Serie kann die Moderation wieder öffnen.</p>
+
+    <h2>Löschen</h2>
+    <p>Löschen lässt sich nur, was im aktuellen Entwurf neu ist (Kennzeichen „neu“). Ältere Themen werden als erledigt markiert, ältere Aufgaben abgehakt. So bleibt die Historie vollständig.</p>
+
+    <h2>Rollen</h2>
+    <table>
+      <thead><tr><th>Rolle</th><th>Darf</th></tr></thead>
+      <tbody>
+        <tr><td>Moderation</td><td>Protokolle anlegen, bearbeiten, abschließen und Mitglieder verwalten</td></tr>
+        <tr><td>Eingeladen</td><td>alle Protokolle lesen, eigene Aufgaben auf der Startseite abhaken</td></tr>
+        <tr><td>Informiert</td><td>nur abgeschlossene Protokolle lesen</td></tr>
+      </tbody>
+    </table>
+    <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto.</p>
+
+    <h2>Meine Aufgaben</h2>
+    <p>Die Startseite zeigt alle offenen Aufgaben, die dir zugewiesen sind. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>
+
+    <h2>Gleichzeitiges Bearbeiten</h2>
+    <p>Die Seite aktualisiert sich noch nicht von selbst. Bitte lasst ein Protokoll nur von einer Person bearbeiten, sonst überschreibt die letzte Speicherung die vorherige.</p>
+  </main>
+</template>

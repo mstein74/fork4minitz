@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build && npm run build:migrate",
-    "build:migrate": "esbuild scripts/migrate.ts --bundle --platform=node --format=esm --outfile=dist/migrate.mjs --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "build:migrate": "esbuild scripts/migrate.ts scripts/user.ts --bundle --platform=node --format=esm --outdir=dist --out-extension:.js=.mjs --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "db:generate": "drizzle-kit generate",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
@@ -16,12 +16,14 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-security": "^2.5.1",
     "pg": "^8.23.1",
     "vue": "^3.5.48",
-    "vue-router": "^5.7.7"
+    "vue-router": "^5.7.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
