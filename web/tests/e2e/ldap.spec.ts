@@ -53,7 +53,8 @@ test('AD-Gruppen geben Rollen und Administration', async ({ browser }) => {
   // Gruppenmitglieder stehen in neuen Protokollen als Teilnehmende
   await erika.getByLabel('Datum der Sitzung').fill('2027-04-06')
   await erika.getByRole('button', { name: 'Protokoll anlegen' }).click()
-  await expect(erika.getByRole('checkbox', { name: 'Max Muster' })).toBeVisible()
+  await erika.locator('.people summary').click()
+  await expect(erika.getByRole('checkbox', { name: 'Max Muster', exact: true })).toBeVisible()
   // Rolle aus der Gruppe lässt sich nicht an der Person herabsetzen, aber anheben
   await erika.getByRole('combobox', { name: 'Rolle: Max Muster' }).selectOption('informed')
   await expect(erika.getByRole('alert')).toContainText('aus einer Gruppe')

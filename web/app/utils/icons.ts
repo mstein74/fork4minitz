@@ -1,4 +1,6 @@
 // Bootstrap Icons (MIT), nur die verwendeten werden ausgeliefert
+import chevronsLeft from 'bootstrap-icons/icons/chevron-double-left.svg?raw'
+import chevronsRight from 'bootstrap-icons/icons/chevron-double-right.svg?raw'
 import arrowDown from 'bootstrap-icons/icons/arrow-down.svg?raw'
 import arrowUp from 'bootstrap-icons/icons/arrow-up.svg?raw'
 import boxArrowRight from 'bootstrap-icons/icons/box-arrow-right.svg?raw'
@@ -13,8 +15,6 @@ import lock from 'bootstrap-icons/icons/lock.svg?raw'
 import note from 'bootstrap-icons/icons/chat-left-text.svg?raw'
 import pencil from 'bootstrap-icons/icons/pencil.svg?raw'
 import personAdd from 'bootstrap-icons/icons/person-plus.svg?raw'
-import personCheck from 'bootstrap-icons/icons/person-check.svg?raw'
-import personDash from 'bootstrap-icons/icons/person-dash.svg?raw'
 import personRemove from 'bootstrap-icons/icons/person-x.svg?raw'
 import plus from 'bootstrap-icons/icons/plus-circle.svg?raw'
 import printer from 'bootstrap-icons/icons/printer.svg?raw'
@@ -26,6 +26,6 @@ import unlock from 'bootstrap-icons/icons/unlock.svg?raw'
 
 export const icons = {
   arrowDown, arrowUp, boxArrowRight, check, clipboard, clipboardCheck, close, fileAdd, info, link, lock, note, pencil,
-  personAdd, personCheck, personDash, personRemove, plus, printer, subtopic, tag, task, trash, unlock,
+  chevronsLeft, chevronsRight, personAdd, personRemove, plus, printer, subtopic, tag, task, trash, unlock,
 }
 export type IconName = keyof typeof icons
