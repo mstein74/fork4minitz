@@ -1,0 +1,7 @@
+/* Corporate Design: Werte einkommentieren und anpassen, danach genügt ein Neuladen der Seite.
+:root {
+  --color-primary: #1f4e79;
+  --color-on-primary: #ffffff;
+  --font-family: system-ui, sans-serif;
+}
+*/
