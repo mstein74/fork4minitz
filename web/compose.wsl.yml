@@ -1,0 +1,37 @@
+# Für WSL im Netzwerkmodus "mirrored" mit Docker direkt in Linux: dort hängen veröffentlichte Ports
+# (https://github.com/microsoft/WSL/issues/10494). Alle Dienste nutzen deshalb das Host-Netz und
+# lauschen nur auf 127.0.0.1. Aktivieren in .env: COMPOSE_FILE=compose.yml:compose.wsl.yml
+
+x-pg-host: &pg-host
+  PGHOST: 127.0.0.1
+  PGPORT: ${DB_PORT:-5433}
+
+services:
+  db:
+    network_mode: host
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    environment:
+      PGPORT: ${DB_PORT:-5433}
+      # Ohne diese Zeile dürfte sich im Host-Netz jeder lokale Prozess ohne Passwort anmelden
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - pgdata-wsl:/var/lib/postgresql
+
+  migrate:
+    network_mode: host
+    environment: *pg-host
+
+  web:
+    network_mode: host
+    ports: !reset []
+    environment:
+      <<: *pg-host
+      NITRO_HOST: 127.0.0.1
+      NITRO_PORT: ${APP_PORT:-3000}
+
+  e2e:
+    environment:
+      BASE_URL: http://localhost:${APP_PORT:-3000}
+
+volumes:
+  pgdata-wsl:
