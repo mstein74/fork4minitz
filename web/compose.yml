@@ -42,9 +42,9 @@ services:
     environment:
       <<: *pg-env
       NUXT_PUBLIC_APP_NAME: ${APP_NAME:-Protokolle}
-      THEME_CSS_PATH: /theme/theme.css
+      THEME_DIR: /theme
     volumes:
-      - ./theme:/theme:ro
+      - ${THEME_DIR:-./theme}:/theme:ro
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:

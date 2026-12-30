@@ -33,7 +33,7 @@ docker compose run --rm e2e
 
 - Schema in `server/db/schema.ts` ändern, dann `npm run db:generate` (Node 26) und die SQL-Datei in `drizzle/` prüfen.
 - Migrationen spielt der Dienst `migrate` vor dem Start der App ein.
-- Corporate Design: `theme/theme.css`, Name über `APP_NAME`.
+- Corporate Design: einen eigenen Ordner mit `theme.css` und `logo.svg` (oder `logo.png`) anlegen und in `.env` als `THEME_DIR` setzen. Eigene Logos und Wappen gehören nicht in dieses Repository. Name über `APP_NAME`.
 
 ## Lizenz
 
