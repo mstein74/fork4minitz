@@ -143,16 +143,22 @@ test('zwei Personen bearbeiten dasselbe Protokoll', async ({ browser }) => {
   await a.getByRole('button', { name: 'Serie anlegen' }).click()
   await expect(a.getByRole('button', { name: 'Protokoll anlegen' })).toBeVisible()
   const seriesId = a.url().split('/').pop()!
+  await a.getByLabel('Datum der Sitzung').fill('2027-02-02')
+  await a.getByRole('button', { name: 'Protokoll anlegen' }).click()
+  await expect(a.getByRole('heading', { name: /Protokoll vom/ })).toBeVisible()
+  await expect(a.getByRole('checkbox', { name: 'E2E Zwei' })).toHaveCount(0)
+
+  // Erst jetzt hinzugefügt: erscheint trotzdem im Entwurf und lässt sich ankreuzen
   const token = await a.locator('meta[name="csrf-token"]').getAttribute('content')
   const added = await a.evaluate(async ([id, csrf]) => (await fetch(`/api/series/${id}/members`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'csrf-token': csrf! },
     body: JSON.stringify({ email: 'e2e-zwei@example.test', role: 'moderator' }),
   })).status, [seriesId, token])
   expect(added).toBe(200)
+  await a.getByRole('checkbox', { name: 'E2E Zwei' }).click()
+  await expect(a.getByRole('checkbox', { name: 'E2E Zwei' })).toBeChecked()
   await a.reload()
-  await a.getByLabel('Datum der Sitzung').fill('2027-02-02')
-  await a.getByRole('button', { name: 'Protokoll anlegen' }).click()
-  await expect(a.getByRole('heading', { name: /Protokoll vom/ })).toBeVisible()
+  await expect(a.getByRole('checkbox', { name: 'E2E Zwei' })).toBeChecked()
 
   await login(b, 'e2e-zwei@example.test')
   await b.goto(a.url())

@@ -51,6 +51,7 @@
       </tbody>
     </table>
     <p>Wer eine Serie anlegt, moderiert sie. Mitglieder werden auf der Seite der Serie mit ihrer E-Mail-Adresse hinzugefügt. Sie brauchen dafür schon ein Konto.</p>
+    <p>Unter „Teilnehmende“ stehen im Entwurf alle Mitglieder außer „Informiert“, auch nachträglich hinzugefügte. Abgeschlossene Protokolle bleiben unverändert.</p>
 
     <h2>Meine Aufgaben</h2>
     <p>Die Startseite zeigt alle offenen Aufgaben, die dir zugewiesen sind. „Nicht zugewiesen“ heißt, dass noch niemand zuständig ist.</p>

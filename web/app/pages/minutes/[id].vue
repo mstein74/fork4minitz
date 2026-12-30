@@ -149,6 +149,7 @@ const count = (items: { kind: string }[], kind: string) => items.filter(i => i.k
       <aside>
         <div class="card">
           <h2>Teilnehmende</h2>
+          <p v-if="editable" class="muted noprint">Alle Mitglieder der Serie außer „Informiert“. <NuxtLink :to="`/series/${data.series.id}`">Mitglieder verwalten</NuxtLink></p>
           <div v-for="p in data.view.participants" :key="p.id" class="participant">
             <label class="check">
               <input type="checkbox" :checked="p.present" :disabled="!editable" @change="run({ type: 'setParticipant', userId: p.id, present: !p.present })">

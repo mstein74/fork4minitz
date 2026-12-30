@@ -94,11 +94,14 @@ export async function applyAction(db: Db, minuteId: string, userId: string, acti
         await tx.update(meetingSeries).set({ note: action.note }).where(eq(meetingSeries.id, minute.seriesId))
         break
       }
-      case 'setParticipant':
-        if (action.present === undefined && action.keeper === undefined) break
-        await tx.update(participants).set({ present: action.present, keeper: action.keeper })
-          .where(and(eq(participants.minuteId, minute.id), eq(participants.userId, action.userId)))
+      case 'setParticipant': {
+        const { userId: person, present, keeper } = action
+        if (present === undefined && keeper === undefined) break
+        if (await requireRole(tx, minute.seriesId, person) === 'informed') throw notFound()
+        await tx.insert(participants).values({ minuteId: minute.id, userId: person, present, keeper })
+          .onConflictDoUpdate({ target: [participants.minuteId, participants.userId], set: { present, keeper } })
         break
+      }
       case 'addTopic': {
         const [last] = await tx.select({ sort: max(topics.sort) }).from(topics).where(eq(topics.seriesId, minute.seriesId))
         await tx.insert(topics).values({ seriesId: minute.seriesId, title: action.title, createdInMinute: minute.id, sort: (last?.sort ?? 0) + 1 })
