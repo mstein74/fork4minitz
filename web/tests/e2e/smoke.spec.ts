@@ -5,7 +5,7 @@ const password = process.env.E2E_PASSWORD ?? ''
 async function login(page: Page) {
   await page.goto('/login')
   await page.getByLabel('E-Mail-Adresse').fill('e2e@example.test')
-  await page.getByLabel('Passwort').fill(password)
+  await page.getByLabel('Passwort', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Anmelden' }).click()
   await expect(page.getByRole('heading', { name: 'Sitzungsserien' })).toBeVisible()
 }
@@ -29,6 +29,20 @@ test('Sicherheitsheader sind gesetzt', async ({ request }) => {
   const headers = (await request.get('/login')).headers()
   expect(headers['content-security-policy']).toContain('script-src')
   expect(headers['x-content-type-options']).toBe('nosniff')
+})
+
+test('Passwort ändern verlangt eine Wiederholung und kann angezeigt werden', async ({ page }) => {
+  await login(page)
+  await page.getByRole('link', { name: 'E2E Test' }).click()
+  const fresh = page.getByLabel('Neues Passwort (mindestens 12 Zeichen)')
+  await page.getByLabel('Aktuelles Passwort').fill(password)
+  await fresh.fill('ein-neues-passwort-1')
+  await page.getByLabel('Neues Passwort wiederholen').fill('ein-neues-passwort-2')
+  await page.getByRole('button', { name: 'Speichern' }).click()
+  await expect(page.getByRole('status')).toHaveText('Die beiden neuen Passwörter stimmen nicht überein.')
+  await expect(fresh).toHaveAttribute('type', 'password')
+  await page.getByLabel('Passwörter anzeigen').check()
+  await expect(fresh).toHaveAttribute('type', 'text')
 })
 
 test('Protokoll anlegen, abschließen und offene Aufgabe übernehmen', async ({ page }) => {
