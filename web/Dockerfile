@@ -20,5 +20,5 @@ COPY --from=build /src/dist/migrate.mjs ./migrate.mjs
 COPY --from=build /src/drizzle ./drizzle
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/api/health/live').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+  CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:' + (process.env.NITRO_PORT || 3000) + '/api/health/live').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD [".output/server/index.mjs"]

@@ -14,6 +14,16 @@ docker compose up -d --build
 
 Danach: <http://localhost:3000>
 
+### WSL mit Netzwerkmodus `mirrored`
+
+Läuft Docker direkt in Ubuntu und zeigt `wslinfo --networking-mode` den Wert `mirrored`, in `.env` ergänzen:
+
+```bash
+COMPOSE_FILE=compose.yml:compose.wsl.yml
+```
+
+Danach gelten dieselben Befehle wie oben. PostgreSQL lauscht dann auf `127.0.0.1:5433` mit eigenem Datenbank-Volume.
+
 Für den Zugriff von anderen Rechnern braucht es HTTPS (Reverse Proxy oder Ingress). Cookies und Sicherheitsheader sind darauf ausgelegt.
 
 Hinter einem Proxy mit eigener Zertifizierungsstelle schlägt `npm ci` sonst fehl. Dann zuerst so bauen und danach ohne `--build` starten:
